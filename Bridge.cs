@@ -16,18 +16,24 @@ namespace BSFaceTracking
         readonly byte[] change;
         readonly IPEndPoint target;
         public readonly string Profile;
-        public string Last = "Waiting for v2 parameters";
-        public int Received, Sent;
+        string lastKey; float lastValue;
+        public string Last => lastKey==null?"Waiting":lastKey+"   "+lastValue.ToString("0.000");
+        public int Received, Sent, Packets, Rate;
+        public float EyeTime=float.NegativeInfinity, MouthTime=float.NegativeInfinity, Since;
+        float sample;
+        int previous;
+        readonly System.Collections.Generic.Dictionary<int,(string address,string key)> routes=new System.Collections.Generic.Dictionary<int,(string address,string key)>();
         public float LastTime = float.NegativeInfinity;
         float next;
-        public static string Mode(bool apple) => apple ? "ARKit" : "Unified Expressions";
+        public static string ModeName(bool apple) => apple ? "ARKit" : "Unified Expressions";
         static string Pad(string s) => s.PadRight((s.Length+4)&~3,'\0');
 
-        public Bridge(Shapes data, bool apple, string folder, int input=9000, int output=9001)
+        public Bridge(Shapes data, bool apple, string folder, int input=9000, int output=9001, Mode? selected=null)
         {
             shapes = data;
-            Profile = "Beat Saber ("+Mode(apple)+")";
-            var id = "avtr_662e00ba-4f72-4e31-bcc1-b66319f19e0"+(apple?"2":"1");
+            var mode=selected??(apple?Mode.ARKit:Mode.Unified);
+            Profile = "Beat Saber ("+mode.Label()+")";
+            var id = "avtr_662e00ba-4f72-4e31-bcc1-b66319f19e0"+(mode==Mode.ARKit?2:mode==Mode.Unified?1:(int)mode+1);
             target = new IPEndPoint(IPAddress.Loopback,output);
             change = Encoding.ASCII.GetBytes(Pad("/avatar/change")+Pad(",s")+Pad(id));
             try
@@ -54,9 +60,10 @@ namespace BSFaceTracking
             // Bound the work per frame even if another sender floods localhost.
             for(int i=0;i<64 && socket.Poll(0,SelectMode.SelectRead);i++)
             {
-                try { Parse(0,socket.Receive(buffer),now,0); }
+                try { Parse(0,socket.Receive(buffer),now,0); Packets++; }
                 catch(SocketException e) when(e.SocketErrorCode==SocketError.ConnectionReset) { break; }
             }
+            if(now-sample>=1){Rate=(int)((Packets-previous)/(now-sample)); previous=Packets; sample=now;}
             if(Sent==0 || (now>=next && now-LastTime>4))
             {
                 socket.SendTo(change,target);
@@ -85,19 +92,34 @@ namespace BSFaceTracking
             if(zero<0 || zero-start>160) return;
             int tags=start+((zero-start+4)&~3);
             if(tags+8>end || buffer[tags]!=',' || buffer[tags+1]!='f' || buffer[tags+2]!=0) return;
-            var address=Encoding.ASCII.GetString(buffer,start,zero-start);
-            if(!address.StartsWith("/avatar/parameters/",StringComparison.Ordinal)) return;
-            int marker=address.LastIndexOf("/v2/",StringComparison.Ordinal);
-            if(marker<0) return;
-            var key=address.Substring(marker+4);
-            if(!shapes.Values.ContainsKey(key)) return;
+            int hash=17;
+            for(int i=start;i<zero;i++) hash=unchecked(hash*31+buffer[i]);
+            string key;
+            if(routes.TryGetValue(hash,out var route) && route.address.Length==zero-start)
+            {
+                for(int j=0;j<route.address.Length;j++)if(route.address[j]!=buffer[start+j])return;
+                key=route.key;
+            }
+            else
+            {
+                var address=Encoding.ASCII.GetString(buffer,start,zero-start);
+                if(!address.StartsWith("/avatar/parameters/",StringComparison.Ordinal)) return;
+                int marker=address.LastIndexOf("/v2/",StringComparison.Ordinal);
+                if(marker<0) return;
+                key=address.Substring(marker+4);
+                if(!shapes.Values.ContainsKey(key)) return;
+                if(routes.Count<512) routes[hash]=(address,key);
+            }
             if(BitConverter.IsLittleEndian) Array.Reverse(buffer,tags+4,4);
             float value=BitConverter.ToSingle(buffer,tags+4);
             if(float.IsNaN(value)||float.IsInfinity(value)) return;
             shapes.Values[key]=value;
+            if(now-LastTime>=3) Since=now;
+            if(key.StartsWith("Eye",StringComparison.OrdinalIgnoreCase)||key.StartsWith("Brow",StringComparison.OrdinalIgnoreCase)) EyeTime=now;
+            else MouthTime=now;
             LastTime=now;
             Received++;
-            Last=key+"   "+value.ToString("0.000");
+            lastKey=key; lastValue=value;
         }
         public void Dispose() => socket.Dispose();
     }

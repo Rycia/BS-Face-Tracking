@@ -1,9 +1,23 @@
 # BS Face Tracking
 
-Drive your Beat Saber avatar’s face with [VRCFaceTracking](https://github.com/benaclejames/VRCFaceTracking). The plugin reads local OSC data, finds matching blendshapes on the active Custom Avatar and smooths their weights each frame. You can switch between Unified Expressions and ARKit without rebuilding the avatar.
+Drive your Beat Saber avatar’s face with [VRCFaceTracking](https://github.com/benaclejames/VRCFaceTracking). The plugin reads local OSC data, finds matching blendshapes on the active Custom Avatar and smooths their weights each frame. Choose a rig convention, or let Automatic choose one for the whole avatar. Converted can move compatible eye and jaw bones even without a full set of face shapes.
 
 **PC · Beat Saber 1.43.0 · Experimental**  
-[Download the test build](https://github.com/Rycia/BS-Face-Tracking/releases/latest) · [Report an issue](https://github.com/Rycia/BS-Face-Tracking/issues)
+[Download the latest release](https://github.com/Rycia/BS-Face-Tracking/releases/latest) · [Report an issue](https://github.com/Rycia/BS-Face-Tracking/issues)
+
+## New in 2026.12.28.2
+
+**Automatic** picks one tracking mode for the entire avatar. A Unified Expressions avatar can keep its VRChat visemes without driving both sets at once. For avatars without a dedicated face rig, **Converted** uses available shapes and bones. This release also adds SRanipal, VRM and MMD support, per-avatar feature switches and two-second expression previews.
+
+### Check your face and body in OSC debug
+
+![Beat Saber Face Tracking menu with the avatar-only face mirror next to OSC values and zoom controls](docs/debug-mirror.png)
+
+Open **Face Tracking → OSC debug**. The mirror follows your head position while keeping its viewing direction fixed. Turn your head to see the side of your face. The background is transparent, and the preview camera runs only while this tab is open.
+
+- Press **−** to zoom out for a full-body tracking check. Press **+** to return to a close-up. The close-up clips geometry more than 19 cm behind the eyes. Zooming out increases that distance.
+- Use **OSC filter** to search by parameter name, then **Prev** and **Next** to page through the results.
+- **IN** shows the packet rate, received values and session duration. **OUT** counts avatar announcements. The screenshot shows the mirror waiting for OSC input.
 
 ## Install with BSManager
 
@@ -16,22 +30,34 @@ The ZIP follows the standard BSIPA folder layout. The embedded manifest declares
 
 ## First run
 
-Select your avatar in Custom Avatars. Open **Face Tracking** on the left of the main menu. Tracking starts enabled in **Unified Expressions** mode. Your choices persist between sessions.
+Select your avatar in Custom Avatars. Open **Face Tracking** on the left of the main menu. Tracking starts enabled in **Unified Expressions**. Use **Switch type** to cycle through the modes. **Rescan** rebuilds the mapping. Turning tracking off releases OSC and restores weights and bone rotations owned by the plugin.
 
-| Control | What to check |
+| Mode | Behavior |
 | --- | --- |
-| Toggle tracking | Disabling releases the OSC socket and restores the original weights. |
-| Switch type | Use Unified Expressions for names like EyeClosedLeft and MouthCornerPullLeft. Choose ARKit for eyeBlinkLeft and mouthSmileLeft. |
-| Rescan | Refresh the count of matching blendshapes and meshes after a model change. A partial match only drives the available shapes. |
-| OSC debug | Watch the five strongest input values, the latest recognized parameter and the incoming and outgoing counts. OUT counts local avatar announcements, not acknowledgments. |
+| Unified Expressions | Native v2 shapes such as EyeClosedLeft and MouthCornerPullLeft. |
+| Automatic | Scores distinct naming landmarks across all meshes, picks one mode and displays the result. Five of twelve landmarks qualify. A majority UE, ARKit or SRanipal set takes priority over secondary vowel libraries. No missing channel is filled from another mode. |
+| ARKit | Maps v2 data to Apple-style names like eyeBlinkLeft and mouthSmileLeft. |
+| Converted | Uses the first recognizable method per action. Jaw priority is JawOpen, MouthOpen, OpenMouth, VRChat aa, other open vowels, then a humanoid or named jaw bone. Gaze prefers shapes, then humanoid or named eye bones. Blinks prefer separate lids, then a combined shape or recognizable lid bones. |
+| SRanipal | Legacy shapes including Eye_Left_Blink, Mouth_Pout and Tongue_LongStep1. |
+| VRM | Recognized mesh names for blinking, gaze, vowels and optional emotions. VRM expression clips alone are insufficient. |
+| MMD | Japanese mesh names including まばたき, ウィンク and あ. |
+
+### Controls
+
+- **Features** shows what was found. Counts refer to distinct shape names. Matching shapes are driven on every renderer.
+- Use Prev and Next on Features to select a channel. Minus disables it and plus enables it. Emotional approximations are opt-in. Calibrate upstream in Baballonia and VRCFaceTracking. The plugin applies no gaze offset, inversion or sensitivity multiplier.
+- **Test** selects a movement with Prev and Next. Plus previews for two seconds and minus stops. Keep tracking enabled and UDP 9000 free. No live camera is required.
+- **OSC debug** lets you compare avatar movement with incoming values in the [debug mirror](#check-your-face-and-body-in-osc-debug).
+
+Profiles are saved under UserData/BSFaceTracking/Avatars by avatar descriptor name. Avatars sharing a name share settings. Tracking enablement is global.
 
 Try a blink, smile and jaw opening. Check the avatar in a camera view. To test reconnection, close VRCFT, wait a few seconds, then reopen it. The face should ease back to rest and resume once values arrive.
 
 ## How it works
 
-The plugin searches every skinned mesh under the spawned avatar, including inactive children. Mesh names are irrelevant. Matching ignores case and punctuation and supports common L/R suffixes. Some models include combined and individual shapes for the same movement. The plugin prefers split shapes where possible. ARKit mode converts VRCFT v2 channels into ARKit-style weights, including directional eye shapes. Some conversions are approximations. Eye bones, custom animation controllers and arbitrary renamed shapes are outside this release.
+The plugin searches every skinned mesh under the spawned avatar, including inactive children. Mesh names are irrelevant. Matching ignores case and punctuation and supports common L/R suffixes. Some models include combined and individual shapes for the same movement. The plugin prefers split shapes where possible. ARKit mode converts VRCFT v2 channels into ARKit-style weights, including directional eye shapes. Some conversions are approximations. Converted assumes conventional local bone axes. Check rotations on your own avatar. Other modes use blendshapes only. Arbitrary renamed shapes and controller-only expressions are unsupported.
 
-VRCFT needs an avatar identity to select its output parameters. With VRChat closed, the plugin creates a local OSC profile named **Beat Saber (Unified Expressions)** or **Beat Saber (ARKit)** in `%LOCALAPPDATA%Low\VRChat\VRChat\OSC\BSFaceTracking\Avatars`. It announces that profile on `/avatar/change` and listens for float parameters on `/avatar/parameters/v2/`. Both modes use VRCFT as the source. No VRChat login or avatar upload is required. You can delete the BSFaceTracking profile folder after uninstalling.
+VRCFT needs an avatar identity to select its output parameters. With VRChat closed, the plugin creates a local OSC profile for the active mode, such as **Beat Saber (Converted)**, in `%LOCALAPPDATA%Low\VRChat\VRChat\OSC\BSFaceTracking\Avatars`. It announces that profile on `/avatar/change` and listens for float parameters on `/avatar/parameters/v2/`. Every mode uses VRCFT as its source. Automatic announces the mode it selects. No VRChat login or avatar upload is required. You can delete the BSFaceTracking profile folder after uninstalling.
 
 ## Troubleshooting
 
@@ -48,7 +74,7 @@ On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run
 ./build.ps1 -Game 'D:\BSManager\BSInstances\1.43.0'
 ```
 
-The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs and Newtonsoft.Json. It checks both profiles, standalone and bundled OSC, a timeout and resumed input. Desktop testing on 1.43.0 confirmed live Baballonia and VRCFT input, mesh weight changes in both modes, menu loading and recovery after restarting VRCFT. Headset testing is still pending.
+The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs, Modes.cs and Newtonsoft.Json. It checks automatic selection on mixed rigs, the Unified Expressions and ARKit profiles, standalone and bundled OSC, a timeout and resumed input. Desktop checks for this release covered the mirror, synthetic OSC input, mode switching, and eye and jaw movement on a test rig. Headset testing is pending.
 
 ## Versioning
 

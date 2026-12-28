@@ -12,9 +12,29 @@ namespace BSFaceTracking
     {
         static void Check(bool ok) { if(!ok) throw new Exception("Smoke check failed"); }
         static int Port(UdpClient udp) => ((IPEndPoint)udp.Client.LocalEndPoint).Port;
-        static void Main()
+        static void Main(string[] args)
         {
             var data=new Shapes();
+            void Rig(Mode expected,string names)
+            {
+                var keys=new System.Collections.Generic.HashSet<string>(names.Split(' ').Select(Modes.Key));
+                var mode=Modes.Detect(keys);
+                if(mode!=expected)throw new Exception(expected+" detected as "+mode);
+                var plan=Modes.Plan(Mode.Automatic,keys,data,true);
+                Check(plan.Count>0 && plan.Values.All(v=>data.Match(v,mode==Mode.ARKit)!=null));
+                if(expected!=Mode.Converted)Check(!plan.ContainsKey("vrcvaa"));
+                if(expected==Mode.Unified)Check(!plan.ContainsKey("blink")&&!plan.ContainsKey("あ")&&!plan.ContainsKey("eyeblinkleft"));
+                if(expected==Mode.Converted)Check(plan.ContainsKey("jawopen")&&!plan.ContainsKey("mouthopen")&&!plan.ContainsKey("vrcvaa"));
+                Console.WriteLine(mode+" "+plan.Count+" matched");
+            }
+            const string vowels=" まばたき ウィンク ウィンク右 笑い あ い う え お にやり びっくり 困る vrc.v_aa";
+            Rig(Mode.Unified,"EyeClosedLeft EyeClosedRight BrowLowererLeft BrowPinchLeft MouthClosed MouthCornerPullLeft LipPucker Blink eyeBlinkLeft"+vowels);
+            Rig(Mode.ARKit,"eyeBlinkLeft eyeBlinkRight browDownLeft mouthClose mouthPucker mouthFunnel mouthRollUpper"+vowels);
+            Rig(Mode.SRanipal,"Eye_Left_Blink Eye_Right_Blink Eye_Left_Wide Mouth_Ape_Shape Mouth_Upper_Overturn Mouth_Pout Mouth_Sad_Left"+vowels);
+            Rig(Mode.VRM,"Blink aa ih ou ee oh Happy vrc.v_aa");
+            Rig(Mode.MMD,vowels);
+            Rig(Mode.Converted,"jawOpen Mouth_Open vrc.v_aa Blink");
+            if(args.Length>0)Rig(Mode.Unified,string.Join(" ",File.ReadAllLines(args[0]))+vowels);
             using(var peer=new UdpClient(new IPEndPoint(IPAddress.Loopback,0)))
             using(var free=new UdpClient(new IPEndPoint(IPAddress.Loopback,0)))
             {

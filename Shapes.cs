@@ -35,7 +35,7 @@ namespace BSFaceTracking
             }
             foreach (var name in "JawOpen JawLeft JawRight JawForward TongueOut BrowInnerUp".Split(' '))
                 Both(name,name);
-            foreach (var name in "JawBackward JawClench JawMandibleRaise MouthClosed TongueUp TongueDown TongueRight TongueLeft TongueRoll TongueBendDown TongueCurlUp TongueSquish TongueFlat SoftPalateClose ThroatSwallow LipPucker LipFunnel LipSuckUpper LipSuckLower".Split(' '))
+            foreach (var name in "JawBackward JawClench JawMandibleRaise MouthClosed TongueUp TongueDown TongueRight TongueLeft TongueRoll TongueBendDown TongueCurlUp TongueSquish TongueFlat SoftPalateClose ThroatSwallow LipPucker LipFunnel LipFunnelUpper LipFunnelLower LipSuckUpper LipSuckLower".Split(' '))
                 Add(Unified,name,Source(name));
             foreach (var pair in "MouthClose:MouthClosed MouthPucker:LipPucker MouthFunnel:LipFunnel MouthRollUpper:LipSuckUpper MouthRollLower:LipSuckLower".Split(' '))
             {
@@ -68,6 +68,18 @@ namespace BSFaceTracking
             Func<float> puff=()=>Math.Max(Values["CheekPuffLeft"],Values["CheekPuffRight"]);
             Add(Apple,"CheekPuff",puff);
             Add(Unified,"CheekPuff",puff);
+            Add(Unified,"Blink",()=> (Values["EyeClosedLeft"]+Values["EyeClosedRight"])*.5f);
+            Add(Unified,"Smile",()=> (Values["MouthCornerPullLeft"]+Values["MouthCornerPullRight"])*.5f);
+            Add(Unified,"Frown",()=> (Values["MouthFrownLeft"]+Values["MouthFrownRight"])*.5f);
+            Add(Unified,"Round",()=> Math.Max(Values["LipPucker"],Values["LipFunnel"]));
+            Add(Unified,"Stretch",()=> (Values["MouthStretchLeft"]+Values["MouthStretchRight"])*.5f);
+            Add(Unified,"CheekSuck",()=> Math.Max(Values["CheekSuckLeft"],Values["CheekSuckRight"]));
+            foreach(var axis in new[]{"X","Y"})
+            {
+                Func<float> gaze=()=> (Values["EyeLeft"+axis]+Values["EyeRight"+axis])*.5f;
+                Add(Unified,"EyeLook"+(axis=="X"?"Right":"Up"),gaze);
+                Add(Unified,"EyeLook"+(axis=="X"?"Left":"Down"),()=>-gaze());
+            }
             foreach (var part in new[]{"Upper","Lower"})
             {
                 var stem = "MouthRaiser"+part;

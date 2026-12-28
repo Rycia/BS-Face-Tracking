@@ -2,10 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/beat-saber-modding-group/BSIPA-MetadataFileSchema/master/Schema.json",
   "id": "BSFaceTracking",
   "name": "BS Face Tracking",
-  "version": "2026.1228.1",
+  "version": "2026.1228.2",
   "gameVersion": "1.43.0",
   "author": "Rycia",
-  "description": "Drive Unified Expressions or ARKit blendshapes on Custom Avatars with VRCFaceTracking. Includes live OSC diagnostics and automatic reconnection.",
+  "description": "VRCFaceTracking for Custom Avatars with automatic rig detection, Converted bone and viseme tracking, per-avatar settings and live OSC diagnostics.",
   "dependsOn": {
     "BSIPA": "^4.3.0",
     "CustomAvatar": "^5.4.13",

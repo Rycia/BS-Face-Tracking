@@ -1,12 +1,27 @@
-<vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+<vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="0">
   <text id="status" font-size="4" font-color="#71E6CD" align="Center" text="Checking connection" />
-  <horizontal horizontal-fit="PreferredSize" spacing="2">
+  <horizontal id="controls" horizontal-fit="PreferredSize" spacing="2">
     <button on-click="toggle" text="Toggle tracking" />
     <button on-click="mode" text="Switch type" />
     <button on-click="scan" text="Rescan" />
   </horizontal>
   <text id="avatar" align="Center" font-size="3.4" text="Looking for avatar" />
-  <button on-click="debug" text="OSC debug" />
-  <text id="meters" align="Center" font-size="3.1" text=" " />
+  <horizontal horizontal-fit="PreferredSize">
+    <button on-click="overview" text="Features" />
+    <button on-click="test" text="Test" />
+    <button on-click="debug" text="OSC debug" />
+  </horizontal>
+  <horizontal horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="3">
+    <text id="meters" align="Center" font-size="2.7" text=" " />
+  </horizontal>
   <text id="traffic" font-size="3" align="Center" text=" " />
+  <horizontal horizontal-fit="PreferredSize">
+    <button on-click="prev" text="Prev" />
+    <button on-click="less" text="−" />
+    <button on-click="more" text="+" />
+    <button on-click="next" text="Next" />
+  </horizontal>
+  <vertical id="search" preferred-width="80" preferred-height="8">
+    <string-setting text="OSC filter" value="filter" apply-on-change="true" />
+  </vertical>
 </vertical>
