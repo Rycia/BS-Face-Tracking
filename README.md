@@ -2,12 +2,21 @@
 
 Drive your Beat Saber avatar’s face with [VRCFaceTracking](https://github.com/benaclejames/VRCFaceTracking). The plugin reads local OSC data, finds matching blendshapes on the active Custom Avatar and smooths their weights each frame. Choose a rig convention, or let Automatic choose one for the whole avatar. Converted can move compatible eye and jaw bones even without a full set of face shapes.
 
-**PC · Beat Saber 1.43.0 · Experimental**  
+**PC · Beat Saber 1.40.8 and 1.43.0 · Experimental**
+
 [Download the latest release](https://github.com/Rycia/BS-Face-Tracking/releases/latest) · [Report an issue](https://github.com/Rycia/BS-Face-Tracking/issues)
 
-## New in 2026.12.28.2
+## Compatibility
 
-**Automatic** picks one tracking mode for the entire avatar. A Unified Expressions avatar can keep its VRChat visemes without driving both sets at once. For avatars without a dedicated face rig, **Converted** uses available shapes and bones. This release also adds SRanipal, VRM and MMD support, per-avatar feature switches and two-second expression previews.
+**One ZIP supports both Beat Saber 1.40.8 and 1.43.0 on PC.** Install the same file in each BSManager instance. Use the dependencies for that instance from the [installation table](#install-with-bsmanager).
+
+For **1.43.0**, BSIPA may warn that the mod targets 1.40.8. That is the build baseline for the shared DLL. If Custom Avatars is missing from the Mods tab, install [Custom Avatars 5.4.13](https://github.com/nicoco007/BeatSaberCustomAvatars/releases/tag/v5.4.13) and its dependencies separately.
+
+For **1.40.8**, we saw a desktop startup hang with Camera2 0.6.118, including when BS Face Tracking was absent. If you encounter it, try temporarily disabling Camera2. The desktop menu, mirror and OSC tests passed with Camera2 disabled. VR testing is pending.
+
+## Tracking modes and mirror
+
+**Automatic** picks one tracking mode for the entire avatar. A Unified Expressions avatar can keep its VRChat visemes without driving both sets at once. For avatars without a dedicated face rig, **Converted** uses available shapes and bones. You can also select SRanipal, VRM or MMD, switch individual features on or off per avatar, and preview an expression for two seconds.
 
 ### Check your face and body in OSC debug
 
@@ -21,10 +30,15 @@ Open **Face Tracking → OSC debug**. The mirror follows your head position whil
 
 ## Install with BSManager
 
-1. Close Beat Saber. Select your **1.43.0** instance in BSManager.
-2. In **Mods**, install BSIPA 4.3.0+, BeatSaberMarkupLanguage (BSML) 1.14.1+ and [Custom Avatars](https://github.com/nicoco007/BeatSaberCustomAvatars) 5.4.13+ with their dependencies. Use builds compatible with the instance. If a mod is missing from the catalog, use its own release page.
+1. Close Beat Saber. Select your **1.40.8** or **1.43.0** instance in BSManager. The same ZIP works for both. Install it separately in each instance.
+2. In **Mods**, install BSIPA 4.3.0+, BeatSaberMarkupLanguage (BSML) 1.12.5+ and [Custom Avatars](https://github.com/nicoco007/BeatSaberCustomAvatars) 5.4.10+ with their dependencies. Use builds compatible with the instance. If a mod is missing from the catalog, use its own release page.
 3. Download the release ZIP above. Open the instance folder from BSManager and extract the ZIP alongside Beat Saber.exe. Check that you have **Plugins/BSFaceTracking.dll**. Avoid a second nested Plugins folder.
 4. Put a compatible .avatar file in CustomAvatars. Set up VRCFaceTracking and the module for your tracking hardware. Close VRChat and start VRCFT and Beat Saber in either order.
+
+| Beat Saber | BSIPA | BSML | Custom Avatars |
+| --- | --- | --- | --- |
+| 1.40.8 | 4.3.6 | 1.12.5 | 5.4.10 |
+| 1.43.0 | 4.3.8 | 1.14.1 | [5.4.13](https://github.com/nicoco007/BeatSaberCustomAvatars/releases/tag/v5.4.13) |
 
 The ZIP follows the standard BSIPA folder layout. The embedded manifest declares the dependencies. Catalog availability depends on each manager. To uninstall, close the game and remove the DLL.
 
@@ -68,14 +82,14 @@ VRCFT needs an avatar identity to select its output parameters. With VRChat clos
 
 ## Build
 
-On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run PowerShell from this repository. Supply the instance containing the dependencies above.
+On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run PowerShell from this repository. Use the 1.40.8 instance with the dependencies above. Compiling against the older APIs keeps the binary compatible with both games. The BSIPA manifest names the baseline version only.
 
 ```powershell
-./build.ps1 -Game 'D:\BSManager\BSInstances\1.43.0'
+./build.ps1 -Game 'D:\BSManager\BSInstances\1.40.8'
 ```
 
-The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs, Modes.cs and Newtonsoft.Json. It checks automatic selection on mixed rigs, the Unified Expressions and ARKit profiles, standalone and bundled OSC, a timeout and resumed input. Desktop checks for this release covered the mirror, synthetic OSC input, mode switching, and eye and jaw movement on a test rig. Headset testing is pending.
+The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs, Modes.cs and Newtonsoft.Json. It checks automatic selection on mixed rigs, the Unified Expressions and ARKit profiles, standalone and bundled OSC, a timeout and resumed input. On both game versions, desktop checks covered the menu, mirror, synthetic OSC input and return to rest. See [compatibility](#compatibility) for the test conditions.
 
 ## Versioning
 
-Releases, ZIPs and DLLs use yyyy.MM.dd.build, starting at 1 each day. BSIPA requires three numeric components, so the manifest combines month and day and omits the leading zero. For example, 2026.12.28.1 uses 2026.1228.1 and 2027.01.05.2 uses 2027.105.2. Update the manifest version before building. The build script derives the four-part version automatically.
+GitHub tags, ZIP names and Windows file versions use yyyy.MM.dd.build, starting at 1 each day. From 2026.12.28.3 onward, the assembly version and product version follow the BSIPA manifest. The manifest uses three numeric components by combining month and day and omitting the leading zero. For example, 2026.12.28.1 uses 2026.1228.1 and 2027.01.05.2 uses 2027.105.2. Update the manifest version before building. The build script derives the four-part version automatically.

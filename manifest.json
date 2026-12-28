@@ -2,14 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/beat-saber-modding-group/BSIPA-MetadataFileSchema/master/Schema.json",
   "id": "BSFaceTracking",
   "name": "BS Face Tracking",
-  "version": "2026.1228.2",
-  "gameVersion": "1.43.0",
+  "version": "2026.1228.3",
+  "gameVersion": "1.40.8",
   "author": "Rycia",
   "description": "VRCFaceTracking for Custom Avatars with automatic rig detection, Converted bone and viseme tracking, per-avatar settings and live OSC diagnostics.",
   "dependsOn": {
     "BSIPA": "^4.3.0",
-    "CustomAvatar": "^5.4.13",
-    "BeatSaberMarkupLanguage": "^1.14.1"
+    "CustomAvatar": "^5.4.10",
+    "BeatSaberMarkupLanguage": "^1.12.5"
   },
   "links": {
     "project-source": "https://github.com/Rycia/BS-Face-Tracking"

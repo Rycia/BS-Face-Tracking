@@ -1,6 +1,9 @@
 param([Parameter(Mandatory)][string]$Game)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
+# Build once against the oldest supported APIs to avoid newer method references.
+$baseline=(Get-Content (Join-Path $Game 'BeatSaberVersion.txt') -Raw).Trim().Split('_')[0]
+if ($baseline -ne '1.40.8') { throw 'Use a modded Beat Saber 1.40.8 instance to build the shared 1.40.8 and 1.43.0 DLL.' }
 $managed=Join-Path $Game 'Beat Saber_Data/Managed'
 $refs='UnityEngine.CoreModule','UnityEngine.AnimationModule','UnityEngine.UI','UnityEngine.UIModule','Unity.TextMeshPro','IPA.Loader','BeatSaber.ViewSystem','HMUI','Main','Zenject','Newtonsoft.Json','netstandard' | ForEach-Object {"/r:$managed/$_.dll"}
 $refs+="/r:$Game/Plugins/CustomAvatar.dll","/r:$Game/Plugins/BSML.dll"
@@ -14,10 +17,20 @@ if ($manifest.version -notmatch '^(\d{4})\.(\d{3,4})\.([1-9]\d*)$') {throw 'Expe
 $date=[datetime]::ParseExact(($Matches[1]+$Matches[2].PadLeft(4,'0')),'yyyyMMdd',[cultureinfo]::InvariantCulture)
 $version=$date.ToString('yyyy.MM.dd',[cultureinfo]::InvariantCulture)+'.'+$Matches[3]
 @"
-[assembly:System.Reflection.AssemblyVersion("$version")]
+[assembly:System.Reflection.AssemblyTitle("$($manifest.name)")]
+[assembly:System.Reflection.AssemblyProduct("$($manifest.name)")]
+[assembly:System.Reflection.AssemblyVersion("$($manifest.version)")]
 [assembly:System.Reflection.AssemblyFileVersion("$version")]
-[assembly:System.Reflection.AssemblyInformationalVersion("$version")]
+[assembly:System.Reflection.AssemblyInformationalVersion("$($manifest.version)")]
 "@ | Set-Content bin/Version.cs
-dotnet $csc /nologo /target:library /optimize /nostdlib "/r:$fx/mscorlib.dll" "/r:$fx/System.dll" "/r:$fx/System.Core.dll" @refs /resource:manifest.json,BSFaceTracking.manifest.json /resource:Panel.bsml,BSFaceTracking.Panel.bsml /out:bin/Plugins/BSFaceTracking.dll bin/Version.cs *.cs
+dotnet $csc /nologo /deterministic /target:library /optimize /nostdlib "/r:$fx/mscorlib.dll" "/r:$fx/System.dll" "/r:$fx/System.Core.dll" @refs /resource:manifest.json,BSFaceTracking.manifest.json /resource:Panel.bsml,BSFaceTracking.Panel.bsml /out:bin/Plugins/BSFaceTracking.dll bin/Version.cs *.cs
 if ($LASTEXITCODE) {throw 'Compile failed'}
-Compress-Archive bin/Plugins "bin/BSFaceTracking-$version-bs$($manifest.gameVersion).zip" -Force
+$archive="bin/BSFaceTracking-$version-bs1.40.8-1.43.0.zip"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$stream=[IO.File]::Create((Join-Path $PSScriptRoot $archive))
+try {
+    $zip=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create)
+    try {
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,"$PSScriptRoot/bin/Plugins/BSFaceTracking.dll","Plugins/BSFaceTracking.dll") | Out-Null
+    } finally { $zip.Dispose() }
+} finally { $stream.Dispose() }
