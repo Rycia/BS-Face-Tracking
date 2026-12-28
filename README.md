@@ -49,3 +49,7 @@ On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run
 ```
 
 The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs and Newtonsoft.Json. It checks both profiles, standalone and bundled OSC, a timeout and resumed input. Desktop testing on 1.43.0 confirmed live Baballonia and VRCFT input, mesh weight changes in both modes, menu loading and recovery after restarting VRCFT. Headset testing is still pending.
+
+## Versioning
+
+Releases, ZIPs and DLLs use yyyy.MM.dd.build, starting at 1 each day. BSIPA requires three numeric components, so the manifest combines month and day and omits the leading zero. For example, 2026.12.28.1 uses 2026.1228.1 and 2027.01.05.2 uses 2027.105.2. Update the manifest version before building. The build script derives the four-part version automatically.
