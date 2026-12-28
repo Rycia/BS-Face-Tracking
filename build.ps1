@@ -11,4 +11,4 @@ $fx=$env:SystemDrive+$fx
 New-Item bin/Plugins -ItemType Directory -Force | Out-Null
 dotnet $csc /nologo /target:library /optimize /nostdlib "/r:$fx/mscorlib.dll" "/r:$fx/System.dll" "/r:$fx/System.Core.dll" @refs /resource:manifest.json,BSFaceTracking.manifest.json /resource:Panel.bsml,BSFaceTracking.Panel.bsml /out:bin/Plugins/BSFaceTracking.dll *.cs
 if ($LASTEXITCODE) {throw 'Compile failed'}
-Compress-Archive bin/Plugins bin/BSFaceTracking-0.1.0-bs1.43.0.zip -Force
+Compress-Archive bin/Plugins bin/BSFaceTracking-0.1.1-bs1.43.0.zip -Force

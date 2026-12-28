@@ -16,7 +16,7 @@ The ZIP follows the standard BSIPA folder layout. The embedded manifest declares
 
 ## First run
 
-Select your avatar in Custom Avatars. Open **BS Face Tracking** on the left of the main menu. Tracking starts enabled in **Unified Expressions** mode. Your choices persist between sessions.
+Select your avatar in Custom Avatars. Open **Face Tracking** on the left of the main menu. Tracking starts enabled in **Unified Expressions** mode. Your choices persist between sessions.
 
 | Control | What to check |
 | --- | --- |
@@ -48,4 +48,4 @@ On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run
 ./build.ps1 -Game 'D:\BSManager\BSInstances\1.43.0'
 ```
 
-The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs and Newtonsoft.Json. It checks both profiles, standalone and bundled OSC, a timeout and resumed input. In-game menu layout, hardware response and avatar motion still need headset testing.
+The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs and Newtonsoft.Json. It checks both profiles, standalone and bundled OSC, a timeout and resumed input. Desktop testing on 1.43.0 confirmed live Baballonia and VRCFT input, mesh weight changes in both modes, menu loading and recovery after restarting VRCFT. Headset testing is still pending.

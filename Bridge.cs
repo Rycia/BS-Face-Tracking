@@ -57,7 +57,7 @@ namespace BSFaceTracking
                 try { Parse(0,socket.Receive(buffer),now,0); }
                 catch(SocketException e) when(e.SocketErrorCode==SocketError.ConnectionReset) { break; }
             }
-            if(now>=next && now-LastTime>4)
+            if(Sent==0 || (now>=next && now-LastTime>4))
             {
                 socket.SendTo(change,target);
                 Sent++;

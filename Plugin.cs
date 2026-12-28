@@ -30,7 +30,7 @@ namespace BSFaceTracking
         protected override void DidActivate(bool first,bool added,bool enabling)
         {
             if(!first) return;
-            SetTitle("BS Face Tracking");
+            SetTitle("Face Tracking");
             showBackButton=true;
             ProvideInitialViewControllers(BeatSaberUI.CreateViewController<Panel>());
         }
@@ -77,7 +77,7 @@ namespace BSFaceTracking
         FaceFlow flow;
         MenuButtons registered;
         readonly MenuButton button;
-        public Driver() { button=new MenuButton("BS Face Tracking",Open); }
+        public Driver() { button=new MenuButton("Face Tracking",Open); }
         void Open()
         {
             if(!flow) flow=BeatSaberUI.CreateFlowCoordinator<FaceFlow>();
@@ -154,7 +154,7 @@ namespace BSFaceTracking
                 if(bindings.Count>before) meshes++;
             }
             Avatar=bindings.Count==0 ? "No matching blendshapes" :
-                $"{bindings.Count} matching blendshapes across {meshes} meshes";
+                $"{bindings.Count} matching blendshapes across {meshes} {(meshes==1?"mesh":"meshes")}";
         }
         static bool ChatRunning()
         {
@@ -171,7 +171,7 @@ namespace BSFaceTracking
                 suspended=On && ChatRunning();
                 if(suspended && Link!=null) Close();
                 if(!active || !active.isActiveAndEnabled || bindings.Any(b=>!b.Valid) || (bindings.Count==0 && active)) Rescan();
-                if(BeatSaberUI.DiContainer!=null && !BeatSaberUI.DiContainer.IsInstalling && registered!=MenuButtons.Instance)
+                if(UnityEngine.SceneManagement.SceneManager.GetSceneByName("MainMenu").isLoaded && BeatSaberUI.DiContainer!=null && !BeatSaberUI.DiContainer.IsInstalling && registered!=MenuButtons.Instance)
                 {
                     MenuButtons.Instance.RegisterButton(button);
                     registered=MenuButtons.Instance;
@@ -209,5 +209,3 @@ namespace BSFaceTracking
         void OnDestroy() => Close();
     }
 }
-
-
