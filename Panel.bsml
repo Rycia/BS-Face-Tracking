@@ -1,0 +1,12 @@
+<vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+  <text id="status" font-size="4" font-color="#71E6CD" align="Center" text="Checking connection" />
+  <horizontal horizontal-fit="PreferredSize" spacing="2">
+    <button on-click="toggle" text="Toggle tracking" />
+    <button on-click="mode" text="Switch type" />
+    <button on-click="scan" text="Rescan" />
+  </horizontal>
+  <text id="avatar" align="Center" font-size="3.4" text="Looking for avatar" />
+  <button on-click="debug" text="OSC debug" />
+  <text id="meters" align="Center" font-size="3.1" text=" " />
+  <text id="traffic" font-size="3" align="Center" text=" " />
+</vertical>

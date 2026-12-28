@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BSFaceTracking
+{
+    internal sealed class Shapes
+    {
+        public readonly Dictionary<string,float> Values = new Dictionary<string,float>(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string,Func<float>> Unified = new Dictionary<string,Func<float>>();
+        public readonly Dictionary<string,Func<float>> Apple = new Dictionary<string,Func<float>>();
+
+        public static string Key(string name) =>
+            new string(name.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+        public Shapes()
+        {
+            void Add(Dictionary<string,Func<float>> map, string name, Func<float> read)
+            {
+                map[Key(name)] = read;
+                foreach (var side in new[]{"Left","Right"})
+                    if (name.EndsWith(side))
+                        map[Key(name.Substring(0,name.Length-side.Length)+side[0])] = read;
+            }
+            Func<float> Source(string key)
+            {
+                Values[key] = 0;
+                return () => Values[key];
+            }
+            void Both(string name, string input)
+            {
+                var read = Source(input);
+                Add(Unified,name,read);
+                Add(Apple,name,read);
+            }
+            foreach (var name in "JawOpen JawLeft JawRight JawForward TongueOut BrowInnerUp".Split(' '))
+                Both(name,name);
+            foreach (var name in "JawBackward JawClench JawMandibleRaise MouthClosed TongueUp TongueDown TongueRight TongueLeft TongueRoll TongueBendDown TongueCurlUp TongueSquish TongueFlat SoftPalateClose ThroatSwallow LipPucker LipFunnel LipSuckUpper LipSuckLower".Split(' '))
+                Add(Unified,name,Source(name));
+            foreach (var pair in "MouthClose:MouthClosed MouthPucker:LipPucker MouthFunnel:LipFunnel MouthRollUpper:LipSuckUpper MouthRollLower:LipSuckLower".Split(' '))
+            {
+                var p = pair.Split(':');
+                Both(p[0],p[1]);
+            }
+            foreach (var side in new[]{"Left","Right"})
+            {
+                foreach (var name in "EyeSquint EyeWide BrowOuterUp CheekSquint NoseSneer MouthUpperUp MouthLowerDown MouthFrown MouthStretch MouthDimple MouthPress".Split(' '))
+                    Both(name+side,name+side);
+                foreach (var name in "EyeClosed EyeOpen BrowPinch BrowLowerer BrowInnerUp NasalDilation NasalConstrict CheekPuff CheekSuck LipSuckUpper LipSuckLower LipSuckCorner LipFunnelUpper LipFunnelLower LipPuckerUpper LipPuckerLower MouthUpperDeepen MouthUpper MouthLower MouthCornerPull MouthCornerSlant LipPucker MouthTightener TongueTwist NeckFlex".Split(' '))
+                    Add(Unified,name+side,Source(name+side));
+                Both("EyeBlink"+side,"EyeClosed"+side);
+                Both("BrowDown"+side,"BrowLowerer"+side);
+                Both("MouthSmile"+side,"MouthCornerPull"+side);
+                Func<float> lateral = () => (Values["MouthUpper"+side]+Values["MouthLower"+side])*.5f;
+                Add(Apple,"Mouth"+side,lateral);
+                Add(Unified,"Mouth"+side,lateral);
+                var x = Source("Eye"+side+"X");
+                var y = Source("Eye"+side+"Y");
+                foreach (var dir in new[]{"Up","Down","In","Out"})
+                {
+                    Func<float> read = () => dir=="Up" ? y() : dir=="Down" ? -y() :
+                        (dir=="In")==(side=="Left") ? x() : -x();
+                    Add(Apple,"EyeLook"+dir+side,read);
+                    Add(Unified,"EyeLook"+dir+side,read);
+                    Add(Unified,"Eye"+dir+side,read);
+                }
+            }
+            Func<float> puff=()=>Math.Max(Values["CheekPuffLeft"],Values["CheekPuffRight"]);
+            Add(Apple,"CheekPuff",puff);
+            Add(Unified,"CheekPuff",puff);
+            foreach (var part in new[]{"Upper","Lower"})
+            {
+                var stem = "MouthRaiser"+part;
+                var read=Source(stem);
+                Add(Apple,"MouthShrug"+part,read);
+                Add(Unified,stem,read);
+            }
+        }
+
+        public static bool Redundant(string k, HashSet<string> names)
+        {
+            if(names.Contains(k+"left") && names.Contains(k+"right")) return true;
+            if((k=="lipfunnel" || k=="lippucker") && names.Contains(k+"upperleft")) return true;
+            foreach(var side in new[]{"left","right"})
+            {
+                if(k=="mouth"+side && names.Contains("mouthupper"+side)) return true;
+                if(k=="lippucker"+side && names.Contains("lippuckerupper"+side)) return true;
+                if(k=="mouthsmile"+side && names.Contains("mouthcornerpull"+side)) return true;
+            }
+            return false;
+        }
+
+        public Func<float> Match(string name, bool apple)
+        {
+            var map = apple ? Apple : Unified;
+            var key = Key(name);
+            if (map.TryGetValue(key,out var read)) return read;
+            foreach (var prefix in new[]{"unifiedexpressions","arkit","vrcft","ue","ft","v2"})
+                if (key.StartsWith(prefix) && map.TryGetValue(key.Substring(prefix.Length),out read)) return read;
+            int split = name.LastIndexOfAny(new[]{'.',':','/'});
+            return split >= 0 && map.TryGetValue(Key(name.Substring(split+1)),out read) ? read : null;
+        }
+    }
+}
+
