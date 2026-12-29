@@ -22,10 +22,10 @@ For **1.40.8**, we saw a desktop startup hang with Camera2 0.6.118, including wh
 
 ![Beat Saber Face Tracking menu with the avatar-only face mirror next to OSC values and zoom controls](docs/debug-mirror.png)
 
-Open **Face Tracking → OSC debug**. The mirror follows your head position while keeping its viewing direction fixed. Turn your head to see the side of your face. The background is transparent, and the preview camera runs only while this tab is open.
+Open **Face Tracking → OSC debug**. The mirror follows your head position while keeping its viewing direction fixed. Turn your head to see the side of your face. The background is transparent, and the preview camera runs only while Eye Look or OSC debug is open.
 
-- Press **−** to zoom out for a full-body tracking check. Press **+** to return to a close-up. The close-up clips geometry more than 19 cm behind the eyes. Zooming out increases that distance.
-- Use **OSC filter** to search by parameter name, then **Prev** and **Next** to page through the results.
+- Press **Zoom out** for a full-body tracking check. Press **Zoom in** to return to a close-up. The close-up clips geometry more than 19 cm behind the eyes. Zooming out increases that distance.
+- Use **OSC filter** to search by parameter name, then **Previous page** and **Next page** to page through the results.
 - **IN** shows the packet rate, received values and session duration. **OUT** counts avatar announcements. The screenshot shows the mirror waiting for OSC input.
 
 ## Install with BSManager
@@ -44,7 +44,7 @@ The ZIP follows the standard BSIPA folder layout. The embedded manifest declares
 
 ## First run
 
-Select your avatar in Custom Avatars. Open **Face Tracking** on the left of the main menu. Tracking starts enabled in **Unified Expressions**. Use **Switch type** to cycle through the modes. **Rescan** rebuilds the mapping. Turning tracking off releases OSC and restores weights and bone rotations owned by the plugin.
+Select your avatar in Custom Avatars. Open **Face Tracking** on the left of the main menu. Tracking starts enabled in **Unified Expressions**. Choose your tracking mode from the **Mode** dropdown. **Rescan** rebuilds the mapping. Turning tracking off releases OSC and restores weights and bone rotations owned by the plugin.
 
 | Mode | Behavior |
 | --- | --- |
@@ -59,17 +59,31 @@ Select your avatar in Custom Avatars. Open **Face Tracking** on the left of the 
 ### Controls
 
 - **Features** shows what was found. Counts refer to distinct shape names. Matching shapes are driven on every renderer.
-- Use Prev and Next on Features to select a channel. Minus disables it and plus enables it. Emotional approximations are opt-in. Calibrate upstream in Baballonia and VRCFaceTracking. The plugin applies no gaze offset, inversion or sensitivity multiplier.
-- **Test** selects a movement with Prev and Next. Plus previews for two seconds and minus stops. Keep tracking enabled and UDP 9000 free. No live camera is required.
+- Use the switches on **Features** to enable or disable individual channels. Emotional approximations are opt-in. Calibrate upstream in Baballonia and VRCFaceTracking. Eye Look adjusts the movement of this avatar without changing your camera calibration.
+- **Test** has a button for each expression. Select one for a two-second preview, or choose **Stop preview**. Keep tracking enabled and UDP 9000 free. No live camera is required.
 - **OSC debug** lets you compare avatar movement with incoming values in the [debug mirror](#check-your-face-and-body-in-osc-debug).
 
-Profiles are saved under UserData/BSFaceTracking/Avatars by avatar descriptor name. Avatars sharing a name share settings. Tracking enablement is global.
+### Eye Look
+
+Open **Face Tracking → Eye Look**. The **Method** dropdown selects **Blendshapes**, **Bone rotation**, or **Bones + blendshapes**. Try Bone rotation if the OSC values move but the eyes stay still. Both methods together can exaggerate eye movement. The switches for eyelids and gaze are independent.
+
+The six sliders set bone limits in degrees. Up, Down, In and Out default to 25°. Left and Right default to 30°. Each slider ranges from −90° to +90° in 1° steps. Set zero to stop movement in that direction or a negative angle to reverse it. Left and Right control ordinary sideways gaze. In and Out apply when the eyes point toward or away from each other.
+
+VRCFT gaze is converted to degrees using atan, then clamped per axis. An OSC value of 0.5 gives about 26.6° with a 30° limit. A higher limit only affects movement that would otherwise be clipped. **Try** previews the full limit for two seconds. **Reset angles** restores defaults. Blendshape weights follow the original inputs, independently of the bone limits.
+
+Older percentage settings are replaced with the default angles. Other per-avatar settings are preserved.
+
+### Automatic avatar profiles
+
+Tracking enablement, mode, feature switches, emotions and eye settings save automatically in each game instance under `UserData/BSFaceTracking/Avatars/<sha256>.json`. The filename is the full 64-character lowercase SHA-256 of the loaded .avatar file. Eye Look displays the first eight characters. The plugin hashes on load, avatar change and Rescan, then loads the matching settings.
+
+Renaming a file keeps its profile. Different contents start fresh even with the same display name. Returning to an earlier file restores its settings. Old name-based profiles are left untouched and ignored. If a file cannot be read, the menu reports temporary settings instead of using another avatar’s profile.
 
 Try a blink, smile and jaw opening. Check the avatar in a camera view. To test reconnection, close VRCFT, wait a few seconds, then reopen it. The face should ease back to rest and resume once values arrive.
 
 ## How it works
 
-The plugin searches every skinned mesh under the spawned avatar, including inactive children. Mesh names are irrelevant. Matching ignores case and punctuation and supports common L/R suffixes. Some models include combined and individual shapes for the same movement. The plugin prefers split shapes where possible. ARKit mode converts VRCFT v2 channels into ARKit-style weights, including directional eye shapes. Some conversions are approximations. Converted assumes conventional local bone axes. Check rotations on your own avatar. Other modes use blendshapes only. Arbitrary renamed shapes and controller-only expressions are unsupported.
+The plugin searches every skinned mesh under the spawned avatar, including inactive children. Mesh names are irrelevant. Matching ignores case and punctuation and supports common L/R suffixes. Some models include combined and individual shapes for the same movement. The plugin prefers split shapes where possible. ARKit mode converts VRCFT v2 channels into ARKit-style weights, including directional eye shapes. Some conversions are approximations. Converted assumes conventional local bone axes. Check rotations on your own avatar. Eye Look can drive bones in any mode. Arbitrary renamed shapes and controller-only expressions are unsupported.
 
 VRCFT needs an avatar identity to select its output parameters. With VRChat closed, the plugin creates a local OSC profile for the active mode, such as **Beat Saber (Converted)**, in `%LOCALAPPDATA%Low\VRChat\VRChat\OSC\BSFaceTracking\Avatars`. It announces that profile on `/avatar/change` and listens for float parameters on `/avatar/parameters/v2/`. Every mode uses VRCFT as its source. Automatic announces the mode it selects. No VRChat login or avatar upload is required. You can delete the BSFaceTracking profile folder after uninstalling.
 
@@ -88,7 +102,7 @@ On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run
 ./build.ps1 -Game 'D:\BSManager\BSInstances\1.40.8'
 ```
 
-The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs, Modes.cs and Newtonsoft.Json. It checks automatic selection on mixed rigs, the Unified Expressions and ARKit profiles, standalone and bundled OSC, a timeout and resumed input. On both game versions, desktop checks covered the menu, mirror, synthetic OSC input and return to rest. See [compatibility](#compatibility) for the test conditions.
+The DLL and release ZIP appear under bin. The loopback smoke test in tests/Smoke.cs runs independently of Unity with Bridge.cs, Shapes.cs, Modes.cs, Profile.cs and Newtonsoft.Json. It checks automatic selection on mixed rigs, the Unified Expressions and ARKit profiles, standalone and bundled OSC, a timeout and resumed input. On both game versions, desktop checks covered the menu, mirror, synthetic OSC input and return to rest. See [compatibility](#compatibility) for the test conditions.
 
 ## Versioning
 

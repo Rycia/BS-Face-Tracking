@@ -5,51 +5,20 @@ using UnityEngine;
 
 namespace BSFaceTracking
 {
-    internal class Profile
-    {
-        public Mode Mode;
-        public bool Emotions;
-        public HashSet<string> Disabled=new HashSet<string>();
-    }
-
     public partial class Driver
     {
         internal Profile P=new Profile();
         internal Mode Selected;
-        internal string Identity,Preview;
+        internal string Preview;
         internal float Until;
-        string profilePath;
+        internal LookMethod Method;
+        internal int GazeShapes, EyeBones;
+        Transform gazeHead;
         internal readonly Shapes Raw=new Shapes();
         readonly List<Bone> bones=new List<Bone>();
         readonly Dictionary<string,string> features=new Dictionary<string,string>();
         internal static readonly string[] Groups={"Gaze","Eyes","Brows","Jaw","Mouth","Cheeks","Tongue"};
         internal string Summary => string.Join("\n",Groups.Select(g=>g+"    "+(P.Disabled.Contains(g)?"Off":features.TryGetValue(g,out var v)?v:"—")));
-        internal void Save()
-        {
-            if(profilePath==null)return;
-            try
-            {
-                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(profilePath));
-                System.IO.File.WriteAllText(profilePath,Newtonsoft.Json.JsonConvert.SerializeObject(P,Newtonsoft.Json.Formatting.Indented));
-            }
-            catch(Exception e){ Debug.LogWarning("[BS Face Tracking] "+e.Message); }
-        }
-        void Load(string name)
-        {
-            Identity=name;
-            string key=Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(name)).Replace('/','_').Replace('+','-');
-            profilePath=System.IO.Path.Combine("UserData",Folder,"Avatars",key+".json");
-            P=new Profile();
-            try
-            {
-                if(System.IO.File.Exists(profilePath))
-                {
-                    var saved=Newtonsoft.Json.JsonConvert.DeserializeObject<Profile>(System.IO.File.ReadAllText(profilePath));
-                    if(saved?.Disabled!=null && Enum.IsDefined(typeof(Mode),saved.Mode)) P=saved;
-                }
-            }
-            catch(Exception e){Debug.LogWarning("[BS Face Tracking] "+e.Message);}
-        }
         class Bone
         {
             public Transform Joint;
@@ -64,7 +33,7 @@ namespace BSFaceTracking
         }
         void FindBones(Dictionary<string,string> plan,Transform root)
         {
-            if(Selected!=Mode.Converted)return;
+            EyeBones=0;
             var animator=root.GetComponentsInChildren<Animator>(true).FirstOrDefault(a=>a.isHuman && a.isInitialized);
             var all=root.GetComponentsInChildren<Transform>(true);
             void Add(HumanBodyBones id,string group,string side,params string[] names)
@@ -72,15 +41,20 @@ namespace BSFaceTracking
                 Transform joint=animator?animator.GetBoneTransform(id):null;
                 if(!joint) joint=all.FirstOrDefault(t=>names.Contains(Shapes.Key(t.name)));
                 if(!joint)return;
+                if(group=="Gaze")
+                {
+                    EyeBones++;
+                    if(Method==LookMethod.Blendshapes)return;
+                }
                 bones.Add(new Bone{Group=group,Side=side,Joint=joint,Rest=joint.localRotation});
-                features[group]="Bone";
+                features[group]=group=="Gaze" && Method==LookMethod.Both && GazeShapes>0?"Bones + shapes":"Bone";
             }
-            if(!plan.ContainsValue("JawOpen"))Add(HumanBodyBones.Jaw,"Jaw","","jaw","lowerjaw","jawbone","mandible","顎");
-            if(!features.ContainsKey("Gaze"))
-            {
-                Add(HumanBodyBones.LeftEye,"Gaze","Left","lefteye","eyeleft","eyel","左目");
-                Add(HumanBodyBones.RightEye,"Gaze","Right","righteye","eyeright","eyer","右目");
-            }
+            gazeHead=animator?animator.GetBoneTransform(HumanBodyBones.Head):null;
+            if(!gazeHead)gazeHead=all.FirstOrDefault(t=>Shapes.Key(t.name)=="head");
+            if(Selected==Mode.Converted && !plan.ContainsValue("JawOpen"))Add(HumanBodyBones.Jaw,"Jaw","","jaw","lowerjaw","jawbone","mandible","顎");
+            Add(HumanBodyBones.LeftEye,"Gaze","Left","lefteye","eyeleft","eyel","左目");
+            Add(HumanBodyBones.RightEye,"Gaze","Right","righteye","eyeright","eyer","右目");
+            if(Selected!=Mode.Converted)return;
             foreach(var side in new[]{"Left","Right"})
             {
                 if(plan.ContainsValue("Blink")||plan.ContainsValue("EyeClosed"+side))continue;
@@ -100,6 +74,7 @@ namespace BSFaceTracking
                 else if(Preview=="Blink")v["EyeClosedLeft"]=v["EyeClosedRight"]=1;
                 else if(Preview=="Up"||Preview=="Down")v["EyeLeftY"]=v["EyeRightY"]=Preview=="Up"?1:-1;
                 else if(Preview=="Left"||Preview=="Right")v["EyeLeftX"]=v["EyeRightX"]=Preview=="Right"?1:-1;
+                else if(Preview=="In"||Preview=="Out"){v["EyeLeftX"]=Preview=="In"?1:-1;v["EyeRightX"]=-v["EyeLeftX"];}
                 else if(Preview=="LipPucker")
                 {
                     foreach(var k in Raw.Values.Keys)if(k.StartsWith("LipPucker",StringComparison.Ordinal))v[k]=1;
@@ -122,10 +97,18 @@ namespace BSFaceTracking
                 else if(b.Group=="Eyes")pitch=30*Mathf.Clamp01(Data.Values["EyeClosed"+b.Side]);
                 else
                 {
-                    yaw=25f*Data.Values[b.Side=="Left"?"EyeLeftX":"EyeRightX"];
-                    pitch=-25f*Data.Values[b.Side=="Left"?"EyeLeftY":"EyeRightY"];
+                    bool left=b.Side=="Left";
+                    yaw=P.Yaw(Data.Values[left?"EyeLeftX":"EyeRightX"],Data.Values[left?"EyeRightX":"EyeLeftX"],left,test);
+                    pitch=P.Pitch(Data.Values[left?"EyeLeftY":"EyeRightY"],test);
                 }
-                b.Written=Quaternion.Slerp(b.Owned?b.Written:current,b.Rest*Quaternion.Euler(pitch,yaw,0),Alpha());
+                var delta=Quaternion.Euler(pitch,yaw,0);
+                var target=b.Rest*delta;
+                if(b.Group=="Gaze" && gazeHead && b.Joint.parent)
+                {
+                    var basis=Quaternion.Inverse(b.Joint.parent.rotation)*gazeHead.rotation;
+                    target=basis*delta*Quaternion.Inverse(basis)*b.Rest;
+                }
+                b.Written=Quaternion.Slerp(b.Owned?b.Written:current,target,Alpha());
                 b.Joint.localRotation=b.Written;
                 b.Owned=true;
             }

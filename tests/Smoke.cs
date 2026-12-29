@@ -12,8 +12,61 @@ namespace BSFaceTracking
     {
         static void Check(bool ok) { if(!ok) throw new Exception("Smoke check failed"); }
         static int Port(UdpClient udp) => ((IPEndPoint)udp.Client.LocalEndPoint).Port;
+        static void EyeChecks()
+        {
+            var p=new Profile();
+            Check(p.Resolve(Mode.Unified,true)==LookMethod.Blendshapes);
+            Check(p.Resolve(Mode.Converted,false)==LookMethod.Bones);
+            p.EyeLook=LookMethod.Bones;
+            Check(p.Resolve(Mode.Unified,true)==LookMethod.Bones);
+            p.EyeLook=LookMethod.Both;
+            Check(p.Resolve(Mode.ARKit,true)==LookMethod.Both);
+            Check(p.Degrees.SequenceEqual(new[]{25,25,30,30,25,25}));
+            Check(Math.Abs(p.Yaw(.5f,.5f,true)-26.56505f)<.001f);
+            Check(p.Pitch(1)==-25 && p.Pitch(-1)==25);
+            Check(p.Yaw(1,1,true)==30 && p.Yaw(-1,-1,false)==-30);
+            p.Degrees=new[]{10,20,30,40,15,23};
+            Check(p.Pitch(1)==-10 && p.Pitch(-1)==20);
+            Check(p.Yaw(-1,-1,true)==-30 && p.Yaw(1,1,false)==40);
+            Check(p.Yaw(1,-1,true)==15 && p.Yaw(-1,1,false)==-15);
+            Check(p.Yaw(-1,1,true)==-23 && p.Yaw(1,-1,false)==23);
+            p.Degrees=new[]{90,-90,0,-40,90,90};
+            Check(p.Pitch(1,true)==-90 && p.Pitch(-1,true)==-90);
+            Check(p.Yaw(-1,-1,true)==0 && p.Yaw(1,1,true)==-40);
+            Check(p.Yaw(1,-1,true,true)==90 && p.Yaw(-1,1,true,true)==-90);
+            Check(p.Pitch(float.NaN)==0 && p.Pitch(float.PositiveInfinity)==-90);
+            p.Emotions=true;
+            var dir=Directory.CreateDirectory(Path.Combine("bin",Guid.NewGuid().ToString("N"))).FullName;
+            var file=Path.Combine(dir,"one.avatar");
+            var renamed=Path.Combine(dir,"two.avatar");
+            File.WriteAllText(file,"abc");
+            string hash=Profile.FileKey(file);
+            Check(hash=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+            string path=Path.Combine(dir,hash+".json");
+            File.WriteAllText(path,"{\"Mode\":2,\"EyeLook\":2,\"Gains\":[100,90,50,50,10,10]}");
+            var legacy=Profile.Read(path);
+            Check(legacy.Mode==Mode.ARKit && legacy.EyeLook==LookMethod.Both && legacy.Degrees.SequenceEqual(Profile.DefaultAngles()));
+            p.Write(path);
+            p.Enabled=false;
+            p.Disabled.Add("Jaw");
+            p.Mode=Mode.MMD;
+            p.Write(path);
+            File.Move(file,renamed);
+            Check(Profile.FileKey(renamed)==hash);
+            File.AppendAllText(renamed,"changed");
+            string other=Profile.FileKey(renamed);
+            Check(other!=hash && Profile.Read(Path.Combine(dir,other+".json")).Enabled);
+            var restored=Profile.Read(path);
+            Check(restored.Mode==Mode.MMD && !restored.Enabled && restored.Disabled.Contains("Jaw"));
+            Check(restored.EyeLook==LookMethod.Both && restored.Emotions && restored.Degrees.SequenceEqual(p.Degrees));
+            File.Delete(renamed);
+            File.Delete(path);
+            Directory.Delete(dir);
+            Console.WriteLine("Eye methods, signed angle limits and migration, SHA-256 identity and persistence OK");
+        }
         static void Main(string[] args)
         {
+            EyeChecks();
             var data=new Shapes();
             void Rig(Mode expected,string names)
             {

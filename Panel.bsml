@@ -1,27 +1,108 @@
-<vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="0">
-  <text id="status" font-size="4" font-color="#71E6CD" align="Center" text="Checking connection" />
-  <horizontal id="controls" horizontal-fit="PreferredSize" spacing="2">
-    <button on-click="toggle" text="Toggle tracking" />
-    <button on-click="mode" text="Switch type" />
-    <button on-click="scan" text="Rescan" />
-  </horizontal>
-  <text id="avatar" align="Center" font-size="3.4" text="Looking for avatar" />
-  <horizontal horizontal-fit="PreferredSize">
+<vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+  <horizontal horizontal-fit="PreferredSize" spacing="1">
     <button on-click="overview" text="Features" />
+    <button on-click="look" text="Eye Look" />
     <button on-click="test" text="Test" />
     <button on-click="debug" text="OSC debug" />
   </horizontal>
-  <horizontal horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="3">
-    <text id="meters" align="Center" font-size="2.7" text=" " />
+  <text id="status" font-size="3.6" font-color="#71E6CD" align="Center" text="Face Tracking" />
+  <vertical id="features" preferred-width="130" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+    <horizontal horizontal-fit="PreferredSize" spacing="4">
+      <toggle-setting text="Tracking" preferred-width="49" value="enabledFT" apply-on-change="true" get-event="reload" />
+      <dropdown-list-setting text="Mode" preferred-width="76" options="modes" value="mode" apply-on-change="true" get-event="reload" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" spacing="4">
+      <toggle-setting text="Eye look" preferred-width="62" value="useGaze" apply-on-change="true" get-event="reload" />
+      <toggle-setting text="Mouth" preferred-width="62" value="useMouth" apply-on-change="true" get-event="reload" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" spacing="4">
+      <toggle-setting text="Eyelids" preferred-width="62" value="useEyes" apply-on-change="true" get-event="reload" />
+      <toggle-setting text="Cheeks" preferred-width="62" value="useCheeks" apply-on-change="true" get-event="reload" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" spacing="4">
+      <toggle-setting text="Brows" preferred-width="62" value="useBrows" apply-on-change="true" get-event="reload" />
+      <toggle-setting text="Tongue" preferred-width="62" value="useTongue" apply-on-change="true" get-event="reload" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" spacing="4">
+      <toggle-setting text="Jaw" preferred-width="62" value="useJaw" apply-on-change="true" get-event="reload" />
+      <toggle-setting text="Emotions" preferred-width="62" value="emotions" apply-on-change="true" get-event="reload" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" child-align="MiddleCenter" spacing="4">
+      <text id="summary" font-size="3" align="Center" text="Looking for avatar" />
+      <button on-click="scan" text="Rescan" />
+    </horizontal>
+  </vertical>
+  <horizontal id="eyes" horizontal-fit="PreferredSize" vertical-fit="PreferredSize" spacing="4" child-align="MiddleCenter">
+    <vertical preferred-width="89" vertical-fit="PreferredSize" spacing="0" child-align="MiddleCenter">
+      <dropdown-list-setting text="Method" options="methods" value="method" preferred-width="89" apply-on-change="true" get-event="reload" />
+      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+        <slider-setting text="Up" preferred-width="71" preferred-height="7" value="angleUp" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+        <button text="Try" preferred-width="16" on-click="playUp" />
+      </horizontal>
+      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+        <slider-setting text="Down" preferred-width="71" preferred-height="7" value="angleDown" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+        <button text="Try" preferred-width="16" on-click="playDown" />
+      </horizontal>
+      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+        <slider-setting text="Left" preferred-width="71" preferred-height="7" value="angleLeft" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+        <button text="Try" preferred-width="16" on-click="playLeft" />
+      </horizontal>
+      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+        <slider-setting text="Right" preferred-width="71" preferred-height="7" value="angleRight" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+        <button text="Try" preferred-width="16" on-click="playRight" />
+      </horizontal>
+      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+        <slider-setting text="In" preferred-width="71" preferred-height="7" value="angleIn" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+        <button text="Try" preferred-width="16" on-click="playIn" />
+      </horizontal>
+      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+        <slider-setting text="Out" preferred-width="71" preferred-height="7" value="angleOut" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+        <button text="Try" preferred-width="16" on-click="playOut" />
+      </horizontal>
+    </vertical>
+    <vertical preferred-width="51" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+      <vertical id="eyeView" preferred-height="29" child-align="MiddleCenter" />
+      <text id="diagnostics" font-size="2.7" align="Center" text="Eye tracking" />
+      <button text="Reset angles" on-click="resetEyes" />
+    </vertical>
   </horizontal>
-  <text id="traffic" font-size="3" align="Center" text=" " />
-  <horizontal horizontal-fit="PreferredSize">
-    <button on-click="prev" text="Prev" />
-    <button on-click="less" text="−" />
-    <button on-click="more" text="+" />
-    <button on-click="next" text="Next" />
-  </horizontal>
-  <vertical id="search" preferred-width="80" preferred-height="8">
-    <string-setting text="OSC filter" value="filter" apply-on-change="true" />
+  <vertical id="tests" horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="2">
+    <text id="testing" font-size="3.5" align="Center" text="Preview" />
+    <horizontal horizontal-fit="PreferredSize" spacing="2">
+      <button text="Up" on-click="playUp" />
+      <button text="Down" on-click="playDown" />
+      <button text="Left" on-click="playLeft" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" spacing="2">
+      <button text="Right" on-click="playRight" />
+      <button text="In" on-click="playIn" />
+      <button text="Out" on-click="playOut" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" spacing="2">
+      <button text="Blink" on-click="playBlink" />
+      <button text="Left blink" on-click="playEyeClosedLeft" />
+      <button text="Right blink" on-click="playEyeClosedRight" />
+    </horizontal>
+    <horizontal horizontal-fit="PreferredSize" spacing="2">
+      <button text="Smile" on-click="playSmile" />
+      <button text="Jaw open" on-click="playJawOpen" />
+      <button text="Pucker" on-click="playLipPucker" />
+      <button text="Tongue" on-click="playTongueOut" />
+    </horizontal>
+    <button text="Stop preview" on-click="stop" />
+  </vertical>
+  <vertical id="osc" horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter">
+    <horizontal horizontal-fit="PreferredSize" child-align="MiddleCenter" spacing="4">
+      <vertical id="oscView" preferred-width="37" preferred-height="29" child-align="MiddleCenter" />
+      <text id="meters" font-size="3" align="Center" text="Waiting for OSC" />
+    </horizontal>
+    <text id="traffic" font-size="3" align="Center" text=" " />
+    <horizontal horizontal-fit="PreferredSize">
+      <button on-click="zoomOut" text="Zoom out" />
+      <button on-click="zoomIn" text="Zoom in" />
+      <button on-click="prev" text="Previous page" />
+      <button on-click="next" text="Next page" />
+    </horizontal>
+    <string-setting text="OSC filter" preferred-width="85" value="filter" apply-on-change="true" />
   </vertical>
 </vertical>
