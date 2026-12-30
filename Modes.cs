@@ -56,6 +56,8 @@ namespace BSFaceTracking
         }
         public static string GroupForKey(string k)
         {
+            if(k=="mouthopen" || k=="openmouth")return "Jaw";
+            if(k.StartsWith("eyeclosedbrow"))return "Eyes";
             if(k.StartsWith("eye") && (k.Contains("look") || k.Contains("up") || k.Contains("down") || k.Contains("in") || k.Contains("out")) && !k.Contains("squint") && !k.Contains("blink")) return "Gaze";
             foreach(var g in new[]{"Eye","Brow","Jaw","Cheek","Tongue"})
                 if(k.StartsWith(g.ToLowerInvariant())) return Group(g);
@@ -81,12 +83,15 @@ namespace BSFaceTracking
                     if(mode==Mode.Unified)
                     {
                         if(Shapes.Redundant(k,keys))continue;
+                        if(k.StartsWith("tongueoutstep") && keys.Contains("tongueout"))continue;
+                        if(k=="tongueoutstep2" && !keys.Contains("tongueoutstep1"))continue;
                         if(new[]{"blink","smile","frown","stretch","round","eyelookleft","eyelookright","eyelookup","eyelookdown"}.Contains(k))continue;
-                        if(k.StartsWith("eyeblink") || k.StartsWith("browdown") ||
+                        if(k.StartsWith("eyeblink") ||
                             new[]{"mouthclose","mouthpucker","mouthfunnel","mouthrollupper","mouthrolllower"}.Contains(k))continue;
                     }
                     plan[k]=k;
                 }
+                if(!plan.ContainsKey("jawopen"))Pick("JawOpen","mouthopen openmouth");
                 return plan;
             }
             if(mode==Mode.SRanipal)
@@ -103,6 +108,9 @@ namespace BSFaceTracking
                         Pick(n+side,n.ToLowerInvariant()+s);
                     Pick("MouthFrown"+side,"mouthsad"+s);
                 }
+                if(keys.Contains("tonguelongstep1"))Pick("TongueOutStep2","tonguelongstep2");
+                foreach(var dir in new[]{"UpLeft","UpRight","DownLeft","DownRight"})
+                    Pick("Tongue"+dir+"Morph","tongue"+dir.ToLowerInvariant()+"morph");
                 foreach(var pair in "JawOpen:jawopen JawForward:jawforward MouthClosed:mouthapeshape LipPucker:mouthpout LipFunnelUpper:mouthupperoverturn LipFunnelLower:mouthloweroverturn LipSuckUpper:mouthupperinside LipSuckLower:mouthlowerinside MouthRaiserLower:mouthloweroverlay TongueOut:tonguelongstep1 TongueUp:tongueup TongueDown:tonguedown TongueLeft:tongueleft TongueRight:tongueright CheekSuck:cheeksuck".Split(' '))
                 {var a=pair.Split(':');Pick(a[0],a[1]);}
                 return plan;

@@ -11,7 +11,7 @@ namespace BSFaceTracking
     internal sealed class Profile
     {
         public Mode Mode;
-        public bool Enabled=true, Emotions;
+        public bool Enabled=true, Emotions, Limits=true;
         public HashSet<string> Disabled=new HashSet<string>();
         public LookMethod? EyeLook;
         public int[] Degrees=DefaultAngles();
@@ -21,13 +21,24 @@ namespace BSFaceTracking
         internal LookMethod Resolve(Mode mode,bool hasShapes) =>
             EyeLook ?? (mode==Mode.Converted && !hasShapes ? LookMethod.Bones : LookMethod.Blendshapes);
 
-        // VRCFT v2 gaze is a slope. Convert to degrees before limiting bone motion.
-        // A negative limit reverses that direction on rigs with inverted axes.
-        static float Angle(float slope,int limit,bool preview)
+        public bool[] Linked={true,true,true};
+        // Profiles store directional multipliers. Show signed endpoints to the user.
+        static readonly int[] Signs={1,-1,-1,1,1,-1};
+        internal int Endpoint(int index)=>Signs[index]*Degrees[index];
+        internal void SetEndpoint(int index,int value)
         {
-            if(slope==0 || limit==0 || float.IsNaN(slope))return 0;
-            double magnitude=preview ? 90 : Math.Atan(Math.Abs(slope))*180/Math.PI;
-            return Math.Sign(slope)*Math.Sign(limit)*(float)Math.Min(magnitude,Math.Abs(limit));
+            Degrees[index]=Signs[index]*Math.Max(-90,Math.Min(90,value));
+            if(Linked[index/2])Degrees[index^1]=Degrees[index];
+        }
+        internal void TogglePair(int pair)
+        {
+            Linked[pair]=!Linked[pair];
+            if(Linked[pair])Degrees[pair*2+1]=Degrees[pair*2];
+        }
+        static float Angle(float input,int degrees,bool preview)
+        {
+            if(input==0 || float.IsNaN(input))return 0;
+            return degrees*(preview?Math.Sign(input):Math.Max(-1f,Math.Min(1f,input)));
         }
         internal float Pitch(float y,bool preview=false)=>-Angle(y,Degrees[y>=0?0:1],preview);
         internal float Yaw(float x,float otherX,bool left,bool preview=false)
@@ -51,8 +62,11 @@ namespace BSFaceTracking
             var p=JsonConvert.DeserializeObject<Profile>(File.ReadAllText(path));
             if(p?.Disabled==null || !Enum.IsDefined(typeof(Mode),p.Mode) ||
                 (p.EyeLook.HasValue && !Enum.IsDefined(typeof(LookMethod),p.EyeLook.Value)) ||
-                p.Degrees==null || p.Degrees.Length!=6 || Array.Exists(p.Degrees,n=>n< -90||n>90))
+                p.Linked==null || p.Linked.Length!=3 || p.Degrees==null || p.Degrees.Length!=6 || Array.Exists(p.Degrees,n=>n< -90||n>90))
                 throw new InvalidDataException("Invalid face settings");
+            // Preserve custom asymmetric angles from older builds.
+            for(int i=0;i<3;i++)
+                if(p.Degrees[2*i]!=p.Degrees[2*i+1])p.Linked[i]=false;
             return p;
         }
         internal void Write(string path)

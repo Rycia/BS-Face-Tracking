@@ -23,14 +23,14 @@ namespace BSFaceTracking
         Vector3 forward;
         float size=.27f, next;
 
-        public static FaceMirror Create(Transform parent)
+        public static FaceMirror Create(Transform parent,float height=29)
         {
             var go=new GameObject("Face mirror",typeof(RectTransform),typeof(RawImage),typeof(LayoutElement));
             go.transform.SetParent(parent,false);
             go.transform.SetAsFirstSibling();
             var layout=go.GetComponent<LayoutElement>();
-            layout.preferredHeight=layout.minHeight=29;
-            layout.preferredWidth=layout.minWidth=36.25f;
+            layout.preferredHeight=layout.minHeight=height;
+            layout.preferredWidth=layout.minWidth=height*1.25f;
             return go.AddComponent<FaceMirror>();
         }
 

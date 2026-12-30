@@ -35,29 +35,44 @@
   <horizontal id="eyes" horizontal-fit="PreferredSize" vertical-fit="PreferredSize" spacing="4" child-align="MiddleCenter">
     <vertical preferred-width="89" vertical-fit="PreferredSize" spacing="0" child-align="MiddleCenter">
       <dropdown-list-setting text="Method" options="methods" value="method" preferred-width="89" apply-on-change="true" get-event="reload" />
-      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
-        <slider-setting text="Up" preferred-width="71" preferred-height="7" value="angleUp" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
-        <button text="Try" preferred-width="16" on-click="playUp" />
+      <horizontal horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+        <vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" spacing="0">
+          <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+            <slider-setting text="Up" preferred-width="64" preferred-height="7" value="angleUp" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+            <button text="Try" preferred-width="13" on-click="playUp" />
+          </horizontal>
+          <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+            <slider-setting text="Down" preferred-width="64" preferred-height="7" value="angleDown" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+            <button text="Try" preferred-width="13" on-click="playDown" />
+          </horizontal>
+        </vertical>
+        <button id="chainVertical" text=" " preferred-width="10" preferred-height="9" on-click="linkVertical" hover-hint="Link or unlink opposite directions" />
       </horizontal>
-      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
-        <slider-setting text="Down" preferred-width="71" preferred-height="7" value="angleDown" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
-        <button text="Try" preferred-width="16" on-click="playDown" />
+      <horizontal horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+        <vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" spacing="0">
+          <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+            <slider-setting text="Left" preferred-width="64" preferred-height="7" value="angleLeft" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+            <button text="Try" preferred-width="13" on-click="playLeft" />
+          </horizontal>
+          <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+            <slider-setting text="Right" preferred-width="64" preferred-height="7" value="angleRight" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+            <button text="Try" preferred-width="13" on-click="playRight" />
+          </horizontal>
+        </vertical>
+        <button id="chainHorizontal" text=" " preferred-width="10" preferred-height="9" on-click="linkHorizontal" hover-hint="Link or unlink opposite directions" />
       </horizontal>
-      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
-        <slider-setting text="Left" preferred-width="71" preferred-height="7" value="angleLeft" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
-        <button text="Try" preferred-width="16" on-click="playLeft" />
-      </horizontal>
-      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
-        <slider-setting text="Right" preferred-width="71" preferred-height="7" value="angleRight" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
-        <button text="Try" preferred-width="16" on-click="playRight" />
-      </horizontal>
-      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
-        <slider-setting text="In" preferred-width="71" preferred-height="7" value="angleIn" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
-        <button text="Try" preferred-width="16" on-click="playIn" />
-      </horizontal>
-      <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
-        <slider-setting text="Out" preferred-width="71" preferred-height="7" value="angleOut" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
-        <button text="Try" preferred-width="16" on-click="playOut" />
+      <horizontal horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+        <vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" spacing="0">
+          <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+            <slider-setting text="In" preferred-width="64" preferred-height="7" value="angleIn" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+            <button text="Try" preferred-width="13" on-click="playIn" />
+          </horizontal>
+          <horizontal horizontal-fit="PreferredSize" spacing="1" child-align="MiddleCenter">
+            <slider-setting text="Out" preferred-width="64" preferred-height="7" value="angleOut" integer-only="true" increment="1" min="-90" max="90" formatter="degrees" show-buttons="false" apply-on-change="true" get-event="reload" />
+            <button text="Try" preferred-width="13" on-click="playOut" />
+          </horizontal>
+        </vertical>
+        <button id="chainDepth" text=" " preferred-width="10" preferred-height="9" on-click="linkDepth" hover-hint="Link or unlink opposite directions" />
       </horizontal>
     </vertical>
     <vertical preferred-width="51" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
@@ -66,31 +81,33 @@
       <button text="Reset angles" on-click="resetEyes" />
     </vertical>
   </horizontal>
-  <vertical id="tests" horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="2">
-    <text id="testing" font-size="3.5" align="Center" text="Preview" />
-    <horizontal horizontal-fit="PreferredSize" spacing="2">
-      <button text="Up" on-click="playUp" />
-      <button text="Down" on-click="playDown" />
-      <button text="Left" on-click="playLeft" />
-    </horizontal>
-    <horizontal horizontal-fit="PreferredSize" spacing="2">
-      <button text="Right" on-click="playRight" />
-      <button text="In" on-click="playIn" />
-      <button text="Out" on-click="playOut" />
-    </horizontal>
-    <horizontal horizontal-fit="PreferredSize" spacing="2">
-      <button text="Blink" on-click="playBlink" />
-      <button text="Left blink" on-click="playEyeClosedLeft" />
-      <button text="Right blink" on-click="playEyeClosedRight" />
-    </horizontal>
-    <horizontal horizontal-fit="PreferredSize" spacing="2">
-      <button text="Smile" on-click="playSmile" />
-      <button text="Jaw open" on-click="playJawOpen" />
-      <button text="Pucker" on-click="playLipPucker" />
-      <button text="Tongue" on-click="playTongueOut" />
-    </horizontal>
-    <button text="Stop preview" on-click="stop" />
-  </vertical>
+  <horizontal id="tests" horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="3">
+    <vertical preferred-width="74" preferred-height="64" child-align="MiddleCenter">
+      <scroll-view preferred-width="74" preferred-height="64">
+        <macro.for-each hosts="sections">
+          <vertical vertical-fit="PreferredSize" horizontal-fit="PreferredSize" child-align="MiddleCenter" spacing="0.5">
+            <text text="~heading" font-size="3.6" font-color="#71E6CD" align="Center" />
+            <macro.for-each hosts="rows">
+              <horizontal horizontal-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+                <button text="~first" preferred-width="31" font-size="3" on-click="playFirst" />
+                <button text="~second" preferred-width="31" font-size="3" on-click="playSecond" />
+              </horizontal>
+            </macro.for-each>
+          </vertical>
+        </macro.for-each>
+      </scroll-view>
+    </vertical>
+    <vertical preferred-width="66" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="0">
+      <text id="testing" font-size="3.4" align="Center" text="Choose a preview" />
+      <vertical id="testView" preferred-width="60" preferred-height="48" child-align="MiddleCenter" />
+      <horizontal horizontal-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
+        <button text="-" preferred-width="12" on-click="zoomOut" hover-hint="Zoom out" />
+        <button text="Stop preview" preferred-width="32" on-click="stop" />
+        <button text="+" preferred-width="12" on-click="zoomIn" hover-hint="Zoom in" />
+      </horizontal>
+      <toggle-setting text="Expression limits" preferred-width="64" value="limits" apply-on-change="true" get-event="reload" />
+    </vertical>
+  </horizontal>
   <vertical id="osc" horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter">
     <horizontal horizontal-fit="PreferredSize" child-align="MiddleCenter" spacing="4">
       <vertical id="oscView" preferred-width="37" preferred-height="29" child-align="MiddleCenter" />
@@ -103,6 +120,9 @@
       <button on-click="prev" text="Previous page" />
       <button on-click="next" text="Next page" />
     </horizontal>
-    <string-setting text="OSC filter" preferred-width="85" value="filter" apply-on-change="true" />
+    <horizontal horizontal-fit="PreferredSize" spacing="3">
+      <string-setting text="OSC filter" preferred-width="74" value="filter" apply-on-change="true" />
+      <toggle-setting text="Log OSC (1 MB)" preferred-width="64" value="logOsc" apply-on-change="true" get-event="reload" />
+    </horizontal>
   </vertical>
 </vertical>

@@ -41,6 +41,21 @@ namespace BSFaceTracking
         internal static Driver Current;
         internal readonly Shapes Data=new Shapes();
         internal Bridge Link;
+        internal OscLog Log;
+        internal bool LogFailed;
+        float nextGaze;
+        internal void SetLogging(bool on)
+        {
+            Log?.Dispose();
+            Log=null;
+            if(on)
+            {
+                LogFailed=false;
+                Log=new OscLog(Path.Combine("UserData",Folder,"OSC.log"));
+                Log.Record("START IN keys are v2 parameters. Eye targets in degrees before smoothing.");
+                nextGaze=0;
+            }
+        }
         internal bool On=>P.Enabled;
         internal string State="Starting",Avatar="No Custom Avatar loaded";
         FaceFlow flow;
@@ -68,7 +83,15 @@ namespace BSFaceTracking
         float check,retry;
         bool suspended;
         const string Folder="BSFaceTracking";
-        void Start()=>Current=this;
+        ExpressionMixer mixer;
+        void Start()
+        {
+            mixer=new ExpressionMixer(Data);
+            foreach(string key in Raw.Values.Keys)
+                inputGroups[key]=key=="EyeLeftX" || key=="EyeRightX" || key=="EyeLeftY" || key=="EyeRightY"
+                    ? "Gaze" : Modes.Group(key);
+            Current=this;
+        }
         internal void Configure(bool on,Mode mode)
         {
             if(!active || Loading)return;
@@ -143,6 +166,7 @@ namespace BSFaceTracking
                     bindings.Add(new Binding{Renderer=r,Mesh=m,Index=i,Read=read,Rest=rest,Current=rest,Group=group});
                 }
             }
+            mixer.Bind(plan);
             FindBones(plan,active.transform);
             Avatar=$"{bindings.Count} shape bindings   /   {bones.Count} bones   /   {features.Count} of 7 features";
         }
@@ -155,6 +179,12 @@ namespace BSFaceTracking
         void LateUpdate()
         {
             float now=Time.unscaledTime;
+            if(Log?.Error!=null)
+            {
+                Debug.LogWarning("[BS Face Tracking] OSC log: "+Log.Error);
+                LogFailed=true;
+                SetLogging(false);
+            }
             PollAvatar(now);
             if(now>=check)
             {
@@ -176,6 +206,7 @@ namespace BSFaceTracking
                 if(Link==null) Link=new Bridge(Raw,false,Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)+"Low",
                     "VRChat","VRChat","OSC",Folder,"Avatars"),selected:Selected);
+                Link.Log=Log;
                 Link.Tick(now);
             }
             catch(Exception e)
@@ -191,7 +222,15 @@ namespace BSFaceTracking
             bool test=Preview!=null && now<Until;
             if(!test)Preview=null;
             Prepare(test);
+            mixer.Apply(Selected,P.Limits);
             DriveBones(test);
+            if(Log!=null && now>=nextGaze && (test || now-Link.EyeTime<3))
+            {
+                nextGaze=now+.1f;
+                var v=Data.Values;
+                float x=v["EyeLeftX"],y=v["EyeLeftY"],r=v["EyeRightX"],s=v["EyeRightY"];
+                Log.Record(FormattableString.Invariant($"GAZE {(test?"preview":"live")} {Method} bones={EyeBones} enabled={!P.Disabled.Contains("Gaze")} Lxy={x:F3},{y:F3} Rxy={r:F3},{s:F3} targetYawPitchL={P.Yaw(x,r,true,test):F2},{P.Pitch(y,test):F2} R={P.Yaw(r,x,false,test):F2},{P.Pitch(s,test):F2}"));
+            }
             foreach(var b in bindings)
             {
                 bool tracking=Live(b.Group,test);
@@ -209,6 +248,6 @@ namespace BSFaceTracking
                 b.Owned=tracking || b.Current!=b.Rest;
             }
         }
-        void OnDestroy(){FlushSave();Close();}
+        void OnDestroy(){FlushSave();Close();SetLogging(false);}
     }
 }

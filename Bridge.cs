@@ -12,8 +12,10 @@ namespace BSFaceTracking
     {
         readonly Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         readonly byte[] buffer = new byte[65535];
+        internal OscLog Log;
         readonly Shapes shapes;
         readonly byte[] change;
+        readonly string announcement;
         readonly IPEndPoint target;
         public readonly string Profile;
         string lastKey; float lastValue;
@@ -34,6 +36,7 @@ namespace BSFaceTracking
             var mode=selected??(apple?Mode.ARKit:Mode.Unified);
             Profile = "Beat Saber ("+mode.Label()+")";
             var id = "avtr_662e00ba-4f72-4e31-bcc1-b66319f19e0"+(mode==Mode.ARKit?2:mode==Mode.Unified?1:(int)mode+1);
+            announcement="OUT /avatar/change "+id+" "+Profile;
             target = new IPEndPoint(IPAddress.Loopback,output);
             change = Encoding.ASCII.GetBytes(Pad("/avatar/change")+Pad(",s")+Pad(id));
             try
@@ -68,6 +71,7 @@ namespace BSFaceTracking
             {
                 socket.SendTo(change,target);
                 Sent++;
+                Log?.Record(announcement);
                 next=now+5;
             }
         }
@@ -114,6 +118,7 @@ namespace BSFaceTracking
             float value=BitConverter.ToSingle(buffer,tags+4);
             if(float.IsNaN(value)||float.IsInfinity(value)) return;
             shapes.Values[key]=value;
+            Log?.Record(key,value);
             if(now-LastTime>=3) Since=now;
             if(key.StartsWith("Eye",StringComparison.OrdinalIgnoreCase)||key.StartsWith("Brow",StringComparison.OrdinalIgnoreCase)) EyeTime=now;
             else MouthTime=now;

@@ -64,22 +64,17 @@ namespace BSFaceTracking
             }
         }
 
+        readonly Dictionary<string,string> inputGroups=new Dictionary<string,string>();
         void Prepare(bool test)
         {
-            foreach(var pair in Raw.Values)Data.Values[pair.Key]=test?0:pair.Value;
-            var v=Data.Values;
+            foreach(var pair in Raw.Values)
+                Data.Values[pair.Key]=test || P.Disabled.Contains(inputGroups[pair.Key])?0:pair.Value;
             if(test)
             {
-                if(Preview=="Smile")v["MouthCornerPullLeft"]=v["MouthCornerPullRight"]=1;
-                else if(Preview=="Blink")v["EyeClosedLeft"]=v["EyeClosedRight"]=1;
-                else if(Preview=="Up"||Preview=="Down")v["EyeLeftY"]=v["EyeRightY"]=Preview=="Up"?1:-1;
-                else if(Preview=="Left"||Preview=="Right")v["EyeLeftX"]=v["EyeRightX"]=Preview=="Right"?1:-1;
-                else if(Preview=="In"||Preview=="Out"){v["EyeLeftX"]=Preview=="In"?1:-1;v["EyeRightX"]=-v["EyeLeftX"];}
-                else if(Preview=="LipPucker")
-                {
-                    foreach(var k in Raw.Values.Keys)if(k.StartsWith("LipPucker",StringComparison.Ordinal))v[k]=1;
-                }
-                else if(v.ContainsKey(Preview))v[Preview]=1;
+                TestPoses.Apply(Data.Values,Preview);
+                if(P.Disabled.Count>0)
+                    foreach(var pair in inputGroups)
+                        if(P.Disabled.Contains(pair.Value))Data.Values[pair.Key]=0;
             }
         }
         bool Eye(string group)=>group=="Gaze"||group=="Eyes"||group=="Brows";
