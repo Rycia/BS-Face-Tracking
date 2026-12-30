@@ -84,7 +84,7 @@ namespace BSFaceTracking
             objects=avatar.GetComponentsInChildren<Renderer>(true)
                 .Where(r=>r is SkinnedMeshRenderer || r is MeshRenderer).Select(r=>r.gameObject).Distinct().ToArray();
             layers=new int[objects.Length];
-            var used=Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include,FindObjectsSortMode.None)
+            var used=Resources.FindObjectsOfTypeAll<Renderer>().Where(r=>r.gameObject.scene.isLoaded)
                 .Select(r=>r.gameObject.layer).Distinct().ToArray();
             layer=Enumerable.Range(8,24).Reverse().FirstOrDefault(i=>!used.Contains(i));
             key.cullingMask=cameraView.cullingMask=layer==0?0:1<<layer;

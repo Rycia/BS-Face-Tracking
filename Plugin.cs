@@ -6,7 +6,7 @@ using IPA;
 using UnityEngine;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.MenuButtons;
-using HMUI;
+using System.Reflection;
 using CustomAvatar.Avatar;
 
 namespace BSFaceTracking
@@ -20,19 +20,6 @@ namespace BSFaceTracking
             UnityEngine.Object.DontDestroyOnLoad(obj);
             obj.AddComponent<Driver>();
         }
-    }
-
-    public class FaceFlow : FlowCoordinator
-    {
-        protected override void DidActivate(bool first,bool added,bool enabling)
-        {
-            if(!first) return;
-            SetTitle("Face Tracking");
-            showBackButton=true;
-            ProvideInitialViewControllers(BeatSaberUI.CreateViewController<Panel>());
-        }
-        protected override void BackButtonWasPressed(ViewController controller) =>
-            BeatSaberUI.MainFlowCoordinator.DismissFlowCoordinator(this);
     }
 
     [DefaultExecutionOrder(10000)]
@@ -58,14 +45,33 @@ namespace BSFaceTracking
         }
         internal bool On=>P.Enabled;
         internal string State="Starting",Avatar="No Custom Avatar loaded";
-        FaceFlow flow;
+        Panel panel;
+        // BSML changed its singleton base and capitalization in 1.12.
+        const BindingFlags singleton=BindingFlags.Static|BindingFlags.Public|BindingFlags.FlattenHierarchy;
+        static readonly PropertyInfo menuInstance=typeof(MenuButtons).GetProperty("Instance",singleton)
+            ?? typeof(MenuButtons).GetProperty("instance",singleton);
+        // HMUI.FlowCoordinator moved from HMUI to BeatSaber.ViewSystem.
+        // Resolve the game's own stack at runtime so no assembly name leaks into our API.
+        const BindingFlags instance=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+        static readonly Type flow=typeof(MainFlowCoordinator).BaseType;
+        static readonly MethodInfo present=flow.GetMethod("PresentViewController",instance);
+        static readonly MethodInfo dismiss=flow.GetMethod("DismissViewController",instance);
+        static readonly MethodInfo title=flow.GetMethod("SetTitle",instance);
         MenuButtons registered;
         readonly MenuButton button;
         public Driver() { button=new MenuButton("Face Tracking",Open); }
         void Open()
         {
-            if(!flow) flow=BeatSaberUI.CreateFlowCoordinator<FaceFlow>();
-            BeatSaberUI.MainFlowCoordinator.PresentFlowCoordinator(flow);
+            if(!panel)panel=BeatSaberUI.CreateViewController<Panel>();
+            if(panel.isActiveAndEnabled)return;
+            var main=BeatSaberUI.MainFlowCoordinator;
+            Action ready=()=>title.Invoke(main,new object[]{"Face Tracking",Type.Missing});
+            present.Invoke(main,new object[]{panel,ready,Type.Missing,false});
+        }
+        internal void Back()
+        {
+            if(panel && panel.isActiveAndEnabled)
+                dismiss.Invoke(BeatSaberUI.MainFlowCoordinator,new object[]{panel,Type.Missing,null,false});
         }
         class Binding
         {
@@ -192,10 +198,14 @@ namespace BSFaceTracking
                 suspended=On && ChatRunning();
                 if(suspended && Link!=null) Close();
                 if(active && !Loading && (bindings.Any(b=>!b.Valid) || bones.Any(b=>!b.Joint)))BindRig();
-                if(UnityEngine.SceneManagement.SceneManager.GetSceneByName("MainMenu").isLoaded && BeatSaberUI.DiContainer!=null && !BeatSaberUI.DiContainer.IsInstalling && registered!=MenuButtons.Instance)
+                if(UnityEngine.SceneManagement.SceneManager.GetSceneByName("MainMenu").isLoaded && BeatSaberUI.DiContainer!=null && !BeatSaberUI.DiContainer.IsInstalling)
                 {
-                    MenuButtons.Instance.RegisterButton(button);
-                    registered=MenuButtons.Instance;
+                    var buttons=menuInstance.GetValue(null) as MenuButtons;
+                    if(buttons!=null && !ReferenceEquals(registered,buttons))
+                    {
+                        buttons.RegisterButton(button);
+                        registered=buttons;
+                    }
                 }
             }
             if(!active || Loading){State=Loading?"Loading":"No avatar";return;}

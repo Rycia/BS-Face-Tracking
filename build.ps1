@@ -1,11 +1,12 @@
 param([Parameter(Mandatory)][string]$Game)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-# Build once against the oldest supported APIs to avoid newer method references.
-$baseline=(Get-Content (Join-Path $Game 'BeatSaberVersion.txt') -Raw).Trim().Split('_')[0]
-if ($baseline -ne '1.40.8') { throw 'Use a modded Beat Saber 1.40.8 instance to build the shared 1.40.8 and 1.43.0 DLL.' }
+# Compile against 1.37.1. Legacy 1.29.1 uses runtime adapters for changed APIs.
+$versionFile=Join-Path $Game 'BeatSaberVersion.txt'
+$baseline=if(Test-Path $versionFile){(Get-Content $versionFile -Raw).Trim().Split('_')[0]}else{Split-Path $Game -Leaf}
+if ($baseline -ne '1.37.1') { throw 'Use a modded Beat Saber 1.37.1 instance to build the shared DLL.' }
 $managed=Join-Path $Game 'Beat Saber_Data/Managed'
-$refs='UnityEngine.CoreModule','UnityEngine.AnimationModule','UnityEngine.UI','UnityEngine.UIModule','Unity.TextMeshPro','IPA.Loader','BeatSaber.ViewSystem','HMUI','Main','Zenject','Newtonsoft.Json','netstandard' | ForEach-Object {"/r:$managed/$_.dll"}
+$refs='UnityEngine.CoreModule','UnityEngine.AnimationModule','UnityEngine.UI','UnityEngine.UIModule','UnityEngine.TextRenderingModule','Unity.TextMeshPro','IPA.Loader','HMUI','Main','Zenject','Newtonsoft.Json','netstandard' | ForEach-Object {"/r:$managed/$_.dll"}
 $refs+="/r:$Game/Plugins/CustomAvatar.dll","/r:$Game/Plugins/BSML.dll"
 $sdk=dotnet --version
 $csc=Join-Path (Split-Path (Get-Command dotnet).Source) "sdk/$sdk/Roslyn/bincore/csc.dll"
@@ -25,7 +26,7 @@ $version=$date.ToString('yyyy.MM.dd',[cultureinfo]::InvariantCulture)+'.'+$Match
 "@ | Set-Content bin/Version.cs
 dotnet $csc /nologo /deterministic /target:library /optimize /nostdlib "/r:$fx/mscorlib.dll" "/r:$fx/System.dll" "/r:$fx/System.Core.dll" @refs /resource:manifest.json,BSFaceTracking.manifest.json /resource:Panel.bsml,BSFaceTracking.Panel.bsml /out:bin/Plugins/BSFaceTracking.dll bin/Version.cs *.cs
 if ($LASTEXITCODE) {throw 'Compile failed'}
-$archive="bin/BSFaceTracking-$version-bs1.40.8-1.43.0.zip"
+$archive="bin/BSFaceTracking-$version-universal.zip"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $stream=[IO.File]::Create((Join-Path $PSScriptRoot $archive))
 try {

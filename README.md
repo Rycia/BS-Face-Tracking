@@ -4,9 +4,9 @@
 
 Bring your gaze, blinks and expressions to your Beat Saber avatar with [VRCFaceTracking](https://github.com/benaclejames/VRCFaceTracking).
 
-**PC · Beat Saber 1.40.8 and 1.43.0 · Experimental**
+**PC · Beat Saber 1.37.1 – 1.43.0 · Legacy 1.29.1 · Experimental**
 
-[**Download 2026.12.29.4**](https://github.com/Rycia/BS-Face-Tracking/releases/download/2026.12.29.4/BSFaceTracking-2026.12.29.4-bs1.40.8-1.43.0.zip) · [Install with BSManager](#install-with-bsmanager) · [All releases](https://github.com/Rycia/BS-Face-Tracking/releases) · [Report an issue](https://github.com/Rycia/BS-Face-Tracking/issues)
+[**Download 2026.12.29.5**](https://github.com/Rycia/BS-Face-Tracking/releases/download/2026.12.29.5/BSFaceTracking-2026.12.29.5-universal.zip) · [Install with BSManager](#install-with-bsmanager) · [All releases](https://github.com/Rycia/BS-Face-Tracking/releases) · [Report an issue](https://github.com/Rycia/BS-Face-Tracking/issues)
 
 ![Test tab showing a scrollable list of combined expressions beside a zoomable avatar mirror](docs/test.png)
 
@@ -16,9 +16,9 @@ Bring your gaze, blinks and expressions to your Beat Saber avatar with [VRCFaceT
 
 ## Install with BSManager
 
-**One ZIP works on both game versions.** Repeat these steps for each BSManager instance you use.
+**One ZIP works across the tested versions.** Repeat these steps for each BSManager instance you use.
 
-1. Close Beat Saber and select **1.40.8** or **1.43.0** in BSManager.
+1. Close Beat Saber and select a [tested instance](#compatibility) in BSManager.
 2. Under **Mods**, install BSIPA, BeatSaberMarkupLanguage (BSML), [Custom Avatars](https://github.com/nicoco007/BeatSaberCustomAvatars) and their dependencies. Choose versions compatible with your instance.
 3. Download the **BSFaceTracking** ZIP from [Releases](https://github.com/Rycia/BS-Face-Tracking/releases/latest). Open the instance folder from BSManager and extract the ZIP beside `Beat Saber.exe`. Check that the result is `Plugins/BSFaceTracking.dll`.
 4. Put your `.avatar` file in `CustomAvatars`. For live tracking, configure your hardware module and calibration in VRCFaceTracking (VRCFT) or your tracking app.
@@ -26,14 +26,22 @@ Bring your gaze, blinks and expressions to your Beat Saber avatar with [VRCFaceT
 
 ### Compatibility
 
-The minimum versions are BSIPA 4.3.0, BSML 1.12.5 and Custom Avatars 5.4.10. These are the combinations used for development.
+The same DLL was tested in the following PC instances. Use the dependencies for your game version. Other patches are unverified, including versions between 1.29.1 and 1.37.1.
 
-| Beat Saber | BSIPA | BSML | Custom Avatars |
-| --- | --- | --- | --- |
-| 1.40.8 | 4.3.6 | 1.12.5 | 5.4.10 |
-| 1.43.0 | 4.3.8 | 1.14.1 | [5.4.13](https://github.com/nicoco007/BeatSaberCustomAvatars/releases/tag/v5.4.13) |
+| Beat Saber | BSIPA | BSML | Custom Avatars | SiraUtil |
+| --- | --- | --- | --- | --- |
+| 1.29.1 (legacy) | 4.3.6 | 1.6.10 | 5.3.2 | 3.1.2 |
+| 1.37.1 | 4.3.6 | 1.11.4 | 5.4.1 | 3.1.11 |
+| 1.39.1 | 4.3.6 | 1.12.4 | 5.4.6 | 3.1.14 |
+| 1.40.8 | 4.3.6 | 1.12.5 | 5.4.10 | 3.2.1 |
+| 1.41.1¹ | 4.3.8 | 1.14.1 | 5.4.13 | 3.4.0 rebuilt for 1.41.1 |
+| 1.43.0 | 4.3.8 | 1.14.1 | [5.4.13](https://github.com/nicoco007/BeatSaberCustomAvatars/releases/tag/v5.4.13) | 3.4.0 |
 
-BSIPA may show a **1.40.8** warning on **1.43.0** because the shared DLL targets the older game libraries. On 1.40.8, a desktop startup hang also occurred with Camera2 0.6.118 while BS Face Tracking was absent. If you encounter it, try temporarily disabling Camera2.
+¹ **1.41.1 needs an extra step.** Custom Avatars 5.4.13 requires SiraUtil 3.4.0. The catalog offered 3.3.1 during testing, and the upstream 3.4.0 binary targets 1.42.0. Our test used a [local build against 1.41.1](docs/Compatibility.md#beat-saber-1411). SiraUtil is a separate dependency.
+
+**1.29.1** requires avatars exported for Unity 2019. If you use SongCore 3.11.1, wait for the song scan to finish before quitting to avoid a [reported exit crash](https://github.com/Kylemc1413/SongCore/issues/187).
+
+BSIPA may display a game version warning because the manifest specifies the **1.37.1** build baseline. Use the **Back** button in the Face Tracking tab bar to return to the main menu. See [test results and legacy notes](docs/Compatibility.md) for details.
 
 ## Features
 
@@ -128,14 +136,14 @@ The expression mixer draws on [Jerry’s Face Tracking Templates](https://github
 
 ## Build
 
-On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run PowerShell from this repository. Use the 1.40.8 instance with the dependencies above. Compiling against the older APIs keeps the binary compatible with both games. The BSIPA manifest names the baseline version only.
+On Windows with a recent .NET SDK and the .NET Framework 4.8 targeting pack, run PowerShell from this repository. Use the 1.37.1 instance with the dependencies above. Compiling against the older APIs keeps the binary compatible across the tested versions. The BSIPA manifest names the baseline version only.
 
 ```powershell
-./build.ps1 -Game 'D:\BSManager\BSInstances\1.40.8'
+./build.ps1 -Game 'D:\BSManager\BSInstances\1.37.1'
 ```
 
 The DLL and ZIP appear under `bin`. The standalone [smoke tests](tests/Smoke.cs) cover avatar profiles, eye angles, expression limits, pose inputs, OSC loopback and log rollover.
 
-GitHub tags, ZIPs and Windows file versions use `yyyy.MM.dd.build`. The BSIPA manifest combines month and day into one number, so release `2026.12.29.4` appears as `2026.1229.4` in BSIPA.
+GitHub tags, ZIPs and Windows file versions use `yyyy.MM.dd.build`. The BSIPA manifest combines month and day into one number, so release `2026.12.29.5` appears as `2026.1229.5` in BSIPA.
 
 </details>

@@ -91,6 +91,7 @@ namespace BSFaceTracking
             D.Save();
             Refresh();
         }
+        [UIAction("back")] void Back()=>D.Back();
         [UIAction("overview")] void Home()=>Page(Tab.Features);
         [UIAction("look")] void Look()=>Page(Tab.Eyes);
         [UIAction("test")] void Test()=>Page(Tab.Test);

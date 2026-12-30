@@ -1,5 +1,6 @@
 <vertical horizontal-fit="PreferredSize" vertical-fit="PreferredSize" child-align="MiddleCenter" spacing="1">
   <horizontal horizontal-fit="PreferredSize" spacing="1">
+    <button text="Back" on-click="back" preferred-width="19" />
     <button on-click="overview" text="Features" />
     <button on-click="look" text="Eye Look" />
     <button on-click="test" text="Test" />

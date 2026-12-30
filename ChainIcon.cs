@@ -27,14 +27,21 @@ namespace BSFaceTracking
         {
             mesh.Clear();
             Vector2 Rotate(float x,float y)=>new Vector2(x-y,x+y)*.7071f;
+            void Vertex(Vector2 position)
+            {
+                var vertex=UIVertex.simpleVert;
+                vertex.position=position;
+                vertex.color=color;
+                mesh.AddVert(vertex);
+            }
             void Line(Vector2 a,Vector2 b)
             {
                 var side=Vector2.Perpendicular(b-a).normalized*.27f;
                 int n=mesh.currentVertCount;
-                mesh.AddVert(a-side,color,Vector2.zero);
-                mesh.AddVert(a+side,color,Vector2.zero);
-                mesh.AddVert(b+side,color,Vector2.zero);
-                mesh.AddVert(b-side,color,Vector2.zero);
+                Vertex(a-side);
+                Vertex(a+side);
+                Vertex(b+side);
+                Vertex(b-side);
                 mesh.AddTriangle(n,n+1,n+2);
                 mesh.AddTriangle(n,n+2,n+3);
             }
